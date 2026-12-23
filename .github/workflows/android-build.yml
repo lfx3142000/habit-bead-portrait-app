@@ -46,7 +46,7 @@ jobs:
 
       - name: Build debug APK
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_variant == 'debug' }}
-        run: gradle :app:assembleDebug --no-daemon
+        run: gradle :app:assembleDebug :app:testDebugUnitTest --no-daemon
 
       - name: Run Android lint
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_variant == 'debug' }}

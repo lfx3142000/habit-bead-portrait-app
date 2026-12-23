@@ -1,7 +1,16 @@
 # Habit Beads TASKS
 
 ## Current status
-Habit Beads is now a working Android/Compose prototype on the `ci-validate-build` PR branch. The app builds through GitHub Actions and produces a downloadable debug APK artifact.
+The portrait app builds on `main` through GitHub Actions. Debug builds run unit tests and lint before APK upload.
+
+## Rolling seven-day progress
+
+Open Options and tap **Show last 7 days** to see each habit’s active days. Each local date from six days ago through today counts once if it has any beads. The grid refreshes its date range within a minute of midnight. Closing Options collapses the summary. Per-habit weekly goals are deferred.
+
+Phone check with a test habit
+1. Tap today three times and yesterday once. Open the summary and expect 2 days.
+2. Close Options and hold today twice. Expect 2 days with one bead remaining today.
+3. Remove today's last bead. Expect 1 day. A bead seven days ago should leave that unchanged.
 
 ## Completed
 * [x] Basic Android project structure

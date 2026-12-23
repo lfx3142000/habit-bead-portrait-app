@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.habitbeads.app.data.DatabaseProvider
 import com.habitbeads.app.data.HabitRepository
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val AddButtonBlue = Color(0xFF3F6DDB)
@@ -81,7 +82,13 @@ fun HabitTrackerScreen(
     var habitToDelete by remember { mutableStateOf<Habit?>(null) }
     val habits = remember { mutableStateListOf<Habit>() }
     val counts = remember { mutableStateMapOf<String, Int>() }
-    val days = remember { recentDays() }
+    var days by remember { mutableStateOf(recentDays()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000L)
+            days = recentDays()
+        }
+    }
     val horizontalScrollState = rememberScrollState()
     val verticalScrollState = rememberScrollState()
     val habitColorOptions = remember(themeChoice) { habitColorsForTheme(themeChoice) }
@@ -286,6 +293,10 @@ fun HabitTrackerScreen(
 
     if (showOptionsDialog) {
         OptionsDialog(
+            habits = habits,
+            days = days,
+            counts = counts,
+            isLoaded = isLoaded,
             themeChoice = themeChoice,
             onThemeChoiceChange = onThemeChoiceChange,
             showBeadNumbers = showBeadNumbers,
@@ -486,6 +497,10 @@ private fun PortraitTrackerCard(
 
 @Composable
 private fun OptionsDialog(
+    habits: List<Habit>,
+    days: List<DayInfo>,
+    counts: Map<String, Int>,
+    isLoaded: Boolean,
     themeChoice: AppThemeChoice,
     onThemeChoiceChange: (AppThemeChoice) -> Unit,
     showBeadNumbers: Boolean,
@@ -499,7 +514,29 @@ private fun OptionsDialog(
         onDismissRequest = onDismiss,
         title = { Text("Options") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (isLoaded && habits.isNotEmpty()) {
+                    var expanded by remember { mutableStateOf(false) }
+                    TextButton(onClick = { expanded = !expanded }) {
+                        Text(if (expanded) "Hide last 7 days" else "Show last 7 days")
+                    }
+                    if (expanded) {
+                        Text("Days with beads, including today", style = MaterialTheme.typography.bodySmall)
+                        habits.forEach { habit ->
+                            val active = activeDaysLastWeek(habit.id, days, counts)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(habit.name, modifier = Modifier.weight(1f))
+                                Text(if (active == 1) "1 day" else "$active days", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
                 Text("Color palette", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppThemeChoice.values().forEach { choice ->
