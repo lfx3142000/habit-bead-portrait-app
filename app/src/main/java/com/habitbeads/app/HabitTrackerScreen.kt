@@ -47,12 +47,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.pm.PackageInfoCompat
 import com.habitbeads.app.data.DatabaseProvider
 import com.habitbeads.app.data.HabitRepository
 import kotlinx.coroutines.delay
@@ -318,12 +321,26 @@ fun HabitTrackerScreen(
     }
 
     if (showResetDialog) {
+        val cancelFocus = remember { FocusRequester() }
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
-            title = { Text("Reset all data?") },
-            text = { Text("This will restore the sample habits and delete all saved bead history.") },
-            confirmButton = { TextButton(onClick = { resetAllData(); showResetDialog = false }) { Text("Reset") } },
-            dismissButton = { OutlinedButton(onClick = { showResetDialog = false }) { Text("Cancel") } }
+            title = { Text("Erase all habits and restore defaults?") },
+            text = { Text("This permanently deletes all your habits, bead history and weekly goals, then restores the default habits. You can’t undo this.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    resetAllData()
+                    showResetDialog = false
+                }) {
+                    Text("Erase all habits", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { showResetDialog = false },
+                    modifier = Modifier.focusRequester(cancelFocus)
+                ) { Text("Cancel") }
+                LaunchedEffect(cancelFocus) { cancelFocus.requestFocus() }
+            }
         )
     }
 
@@ -517,6 +534,12 @@ private fun OptionsDialog(
     onReset: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+    val buildLabel = remember(context) {
+        @Suppress("DEPRECATION") // The integer flags overload supports API 24–32.
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        installedBuildLabel(info.versionName, PackageInfoCompat.getLongVersionCode(info))
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Options") },
@@ -584,11 +607,11 @@ private fun OptionsDialog(
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("Build", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-                    Text("v0.1.0 portrait debug", style = MaterialTheme.typography.bodySmall)
+                    Text(buildLabel, style = MaterialTheme.typography.bodySmall)
                     Text("Storage: local Room database", style = MaterialTheme.typography.bodySmall)
                     Text("Long press a habit row and drag to reorder.", style = MaterialTheme.typography.bodySmall)
                 }
-                OutlinedButton(onClick = onReset) { Text("Reset sample data") }
+                OutlinedButton(onClick = onReset) { Text("Erase all habits and restore defaults…") }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } }
@@ -660,3 +683,6 @@ private fun WeeklyGoalRow(habit: Habit, active: Int) {
         }
     }
 }
+
+internal fun installedBuildLabel(versionName: String?, versionCode: Long): String =
+    if (versionName.isNullOrBlank()) "Build $versionCode" else "v$versionName · Build $versionCode"

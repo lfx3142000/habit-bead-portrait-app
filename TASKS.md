@@ -3,6 +3,11 @@
 ## Current status
 The portrait app builds on `main` through GitHub Actions. Debug builds run unit tests and lint before APK upload.
 
+## Options handoff check
+
+- [ ] Compare the displayed version and Android version code with the installed APK. CI uses 1000 plus the run number for the version code.
+- [ ] On a disposable emulator only, give a test habit two beads today and a three-day goal. Open **Erase all habits and restore defaults…** and check that the warning names habits, history and weekly goals. Choose **Cancel**. Repeat using Back. After restarting, verify both beads and the goal remain. Do not confirm erasure.
+
 ## Palette readability check
 
 Build 43 showed a narrow outline instead of the Dusk label in Options. Palette buttons now wrap to fit the dialog.
@@ -14,7 +19,7 @@ Build 43 showed a narrow outline instead of the Dusk label in Options. Palette b
 
 Open Options and tap **Show last 7 days** to see each habit’s active days. Each local date from six days ago through today counts once if it has any beads. The grid refreshes its date range within a minute of midnight. Closing Options collapses the summary. Tap **Set goal** beside a habit to choose 1–7 active days. Goals start unset. Tap the goal and choose **No goal** to clear it. Meeting a goal adds a quiet label without limiting further progress.
 
-Local preferences store goals by Room habit ID. Deleting a habit removes its goal. Resetting sample data clears all weekly goals. No Room migration is required.
+Local preferences store goals by Room habit ID. Deleting a habit removes its goal. Restoring defaults erases all habits, bead history and weekly goals. No Room migration is required.
 
 Phone check with a test habit
 1. Tap today three times and yesterday once. Open the summary and expect 2 days.
