@@ -3,6 +3,13 @@
 ## Current status
 The portrait app builds on `main` through GitHub Actions. Debug builds run unit tests and lint before APK upload.
 
+## Palette readability check
+
+Build 43 showed a narrow outline instead of the Dusk label in Options. Palette buttons now wrap to fit the dialog.
+
+- [ ] On a narrow portrait screen, open Options at default and enlarged font sizes. Verify Linen, Mist, Sage and Dusk each have a readable label and independent tap area.
+- [ ] Select Dusk, reopen Options and check the selection. Expand Show last 7 days and scroll to confirm all palette choices and Done remain accessible. Restore the original palette.
+
 ## Rolling seven-day progress
 
 Open Options and tap **Show last 7 days** to see each habit’s active days. Each local date from six days ago through today counts once if it has any beads. The grid refreshes its date range within a minute of midnight. Closing Options collapses the summary. Tap **Set goal** beside a habit to choose 1–7 active days. Goals start unset. Tap the goal and choose **No goal** to clear it. Meeting a goal adds a quiet label without limiting further progress.
