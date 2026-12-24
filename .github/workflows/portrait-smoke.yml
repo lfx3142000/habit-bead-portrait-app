@@ -1,0 +1,60 @@
+name: Portrait upgrade smoke
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/portrait-smoke.yml', 'scripts/portrait_smoke.py']
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  smoke:
+    if: github.event.repository.private == false && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[portrait-smoke]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify archived debug builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir evidence
+          fetch_build() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$2/zip" > "$1.zip"
+            echo "$3  $1.zip" | sha256sum -c -
+            unzip -p "$1.zip" '*.apk' > "$1.apk"
+          }
+          fetch_build 42 17719721227 4715d422df99e74f85b06c0ef771811fd0cc9f8e9d3c9d72dfd22ba56cff9ff7
+          fetch_build 43 17720013255 ebcfa6ba8756cc590928524e02fedefb55f874b482236ec7e0de8350d9700375
+          sha256sum 42.apk 43.apk | tee evidence/apks.txt
+      - name: Boot fresh API 33 emulator and exercise launcher
+        run: |
+          test -c /dev/kvm
+          sudo chmod 0666 /dev/kvm
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          image='system-images;android-33;google_apis;x86_64'
+          sdkmanager "emulator" "$image" > /tmp/sdk.log
+          emulator -accel-check
+          echo no | avdmanager create avd -n portraitSmoke -k "$image" -d pixel_5
+          sed -i '/^hw.keyboard *=/d' "$HOME/.android/avd/portraitSmoke.avd/config.ini"
+          echo 'hw.keyboard=yes' >> "$HOME/.android/avd/portraitSmoke.avd/config.ini"
+          adb start-server
+          emulator -avd portraitSmoke -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -gpu swiftshader_indirect -accel on > evidence/emulator.log 2>&1 &
+          export ANDROID_SERIAL=emulator-5554
+          trap 'tail -25 evidence/emulator.log; adb emu kill || true' EXIT
+          timeout 300 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done'
+          adb shell input keyevent 82
+          adb shell wm size 1080x2400
+          adb shell wm density 360
+          adb shell settings put secure show_ime_with_hard_keyboard 0
+          python3 -u scripts/portrait_smoke.py 2>&1 | tee evidence/results.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portrait-smoke-evidence
+          path: evidence/
+          retention-days: 1
