@@ -8,3 +8,7 @@ After artifact expiry, reproduce with retained copies of the same APKs as 42.apk
 2. Force-stop and install build 43 with adb install -r, without clearing data. Confirm 2 beads and Options → Show last 7 days → 1 day.
 3. Set a 3-day goal for SmokeHabit. Close Options, force-stop and relaunch.
 4. Confirm 2 beads, 1 day and Goal 3 days on that habit. Check the evidence screenshots and log. An upload alone does not establish success. Require the final PASS line and successful job.
+
+## First attempt
+
+[Run 51475686604](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51475686604) verified both ZIP hashes and usable KVM. Setup exited before boot because the assumed default AVD directory lacked config.ini. The workflow now sets ANDROID_AVD_HOME and passes the AVD path directly. This adjustment and all runtime checks remain unverified.
