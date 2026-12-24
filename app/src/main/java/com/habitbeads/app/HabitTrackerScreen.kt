@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -119,6 +121,7 @@ fun HabitTrackerScreen(
         counts.keys.filter { it.startsWith(prefix) }.forEach { counts.remove(it) }
         scope.launch {
             repository.archiveHabit(habit.id)
+            saveWeeklyGoal(context, habit.id, null)
             HabitWidgetUpdater.updateAll(context)
         }
     }
@@ -127,6 +130,7 @@ fun HabitTrackerScreen(
         scope.launch {
             isLoaded = false
             repository.resetToDefaults()
+            clearWeeklyGoals(context)
             reloadFromRoom()
             HabitWidgetUpdater.updateAll(context)
         }
@@ -527,13 +531,7 @@ private fun OptionsDialog(
                         Text("Days with beads, including today", style = MaterialTheme.typography.bodySmall)
                         habits.forEach { habit ->
                             val active = activeDaysLastWeek(habit.id, days, counts)
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(habit.name, modifier = Modifier.weight(1f))
-                                Text(if (active == 1) "1 day" else "$active days", fontWeight = FontWeight.Bold)
-                            }
+                            WeeklyGoalRow(habit, active)
                         }
                     }
                 }
@@ -607,4 +605,51 @@ private fun PremiumDialog(
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } }
     )
+}
+
+internal fun weeklyProgressLabel(active: Int, goal: Int?): String {
+    val days = if (active == 1) "1 day" else "$active days"
+    return if (goal == null || active < goal) days else "$days · Goal met"
+}
+
+@Composable
+private fun WeeklyGoalRow(habit: Habit, active: Int) {
+    val context = LocalContext.current
+    var goal by remember(habit.id) { mutableStateOf(loadWeeklyGoal(context, habit.id)) }
+    var open by remember(habit.id) { mutableStateOf(false) }
+
+    fun selectGoal(days: Int?) {
+        saveWeeklyGoal(context, habit.id, days)
+        goal = days
+        open = false
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(habit.name)
+            Text(weeklyProgressLabel(active, goal), style = MaterialTheme.typography.bodySmall)
+        }
+        Box {
+            TextButton(onClick = { open = true }) {
+                Text(when (goal) {
+                    null -> "Set goal"
+                    1 -> "Goal 1 day"
+                    else -> "Goal $goal days"
+                })
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                DropdownMenuItem(text = { Text("No goal") }, onClick = { selectGoal(null) })
+                weeklyGoalRange.forEach { days ->
+                    DropdownMenuItem(
+                        text = { Text(if (days == 1) "1 day" else "$days days") },
+                        onClick = { selectGoal(days) }
+                    )
+                }
+            }
+        }
+    }
 }

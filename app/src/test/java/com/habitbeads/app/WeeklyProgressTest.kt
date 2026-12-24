@@ -33,4 +33,23 @@ class WeeklyProgressTest {
         assertEquals(0, activeDaysLastWeek(1, days, emptyMap()))
         assertEquals(0, activeDaysLastWeek(1, days, mapOf("1:2026-01-03" to 0, "1:2026-01-02" to -1)))
     }
+
+    @Test fun goalsAreOptionalAndScopedToOneHabit() {
+        val saved = mutableMapOf(weeklyGoalKey(1) to 3, weeklyGoalKey(11) to 7)
+        saved.remove(weeklyGoalKey(1))
+        assertEquals(null, validWeeklyGoal(saved.getOrDefault(weeklyGoalKey(1), 0)))
+        assertEquals(7, saved.getValue(weeklyGoalKey(11)))
+        for (days in 1..7) assertEquals(days, validWeeklyGoal(days))
+        assertEquals(null, validWeeklyGoal(-1))
+        assertEquals(null, validWeeklyGoal(8))
+    }
+
+    @Test fun goalsUseActiveDatesAndNeverCapProgress() {
+        val active = activeDaysLastWeek(1, days, mapOf("1:2026-01-03" to 9))
+        assertEquals("1 day", weeklyProgressLabel(active, 2))
+        assertEquals("1 day · Goal met", weeklyProgressLabel(active, 1))
+        assertEquals("7 days · Goal met", weeklyProgressLabel(7, 3))
+        assertEquals("7 days", weeklyProgressLabel(7, null))
+        assertEquals("0 days", weeklyProgressLabel(0, 7))
+    }
 }

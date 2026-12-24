@@ -5,12 +5,17 @@ The portrait app builds on `main` through GitHub Actions. Debug builds run unit 
 
 ## Rolling seven-day progress
 
-Open Options and tap **Show last 7 days** to see each habit’s active days. Each local date from six days ago through today counts once if it has any beads. The grid refreshes its date range within a minute of midnight. Closing Options collapses the summary. Per-habit weekly goals are deferred.
+Open Options and tap **Show last 7 days** to see each habit’s active days. Each local date from six days ago through today counts once if it has any beads. The grid refreshes its date range within a minute of midnight. Closing Options collapses the summary. Tap **Set goal** beside a habit to choose 1–7 active days. Goals start unset. Tap the goal and choose **No goal** to clear it. Meeting a goal adds a quiet label without limiting further progress.
+
+Local preferences store goals by Room habit ID. Deleting a habit removes its goal. Resetting sample data clears all weekly goals. No Room migration is required.
 
 Phone check with a test habit
 1. Tap today three times and yesterday once. Open the summary and expect 2 days.
 2. Close Options and hold today twice. Expect 2 days with one bead remaining today.
 3. Remove today's last bead. Expect 1 day. A bead seven days ago should leave that unchanged.
+
+4. Set a 2-day goal and add another bead yesterday. Expect 1 day. Add a bead today and expect “2 days · Goal met”.
+5. Rename and reorder the habit, restart the app and verify its goal. Clear it with **No goal** and verify both active days remain.
 
 ## Completed
 * [x] Basic Android project structure
