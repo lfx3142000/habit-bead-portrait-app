@@ -28,9 +28,9 @@ jobs:
             echo "$3  $1.zip" | sha256sum -c -
             unzip -p "$1.zip" '*.apk' > "$1.apk"
           }
-          fetch_build 42 17719721227 4715d422df99e74f85b06c0ef771811fd0cc9f8e9d3c9d72dfd22ba56cff9ff7
           fetch_build 43 17720013255 ebcfa6ba8756cc590928524e02fedefb55f874b482236ec7e0de8350d9700375
-          sha256sum 42.apk 43.apk | tee evidence/apks.txt
+          fetch_build 48 17727859180 1cb80d0f899a9c9c8a30d78021f9dbc5d43ad1b6e4bc81d6f8a8e6b001ec250e
+          sha256sum 43.apk 48.apk | tee evidence/apks.txt
       - name: Boot fresh API 33 emulator and exercise launcher
         run: |
           test -c /dev/kvm
