@@ -74,7 +74,7 @@ def summary():
 
 
 assert adb("emu", "avd", "name").decode().splitlines()[0].strip() == "portraitSmoke"
-assert not shell("pm", "path", PACKAGE), "Requires a clean emulator"
+assert not shell("pm", "list", "packages", PACKAGE), "Requires a clean emulator"
 OUT.mkdir(exist_ok=True)
 try:
     print(adb("install", "42.apk"))
@@ -109,7 +109,19 @@ try:
     row = summary()
     assert abs(find("Goal 3 days")[1] - row[1]) < 90
     screenshot("43-restarted-summary")
-    print("PASS: 42 -> 43, two beads on one active date, 3-day goal after restart")
+    print("Verified 42 -> 43, two beads on one active date, 3-day goal after restart")
+    tap(find("Goal 3 days"))
+    tap(find("No goal"))
+    assert abs(find("Set goal", near=row)[1] - row[1]) < 90
+    tap(find("Done"))
+    bead(2)
+    shell("am", "force-stop", PACKAGE)
+    launch(43)
+    bead(2)
+    row = summary()
+    assert abs(find("Set goal", near=row)[1] - row[1]) < 90
+    screenshot("43-cleared-after-restart")
+    print("PASS: cleared goal persisted after restart with both beads and one active day")
 except Exception:
     screenshot("failure")
     raise
