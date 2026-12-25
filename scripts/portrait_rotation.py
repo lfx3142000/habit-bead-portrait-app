@@ -103,10 +103,10 @@ def scan(stage, log=False):
                              node.get("content-desc", ""))
             if m:
                 x, y, r, b = map(int, re.findall(r"-?\d+", node.get("bounds")))
-                if b-y >= 158 and y >= 650 and b <= 1820 and r-x >= 95:
+                if b-y >= 95 and 700 <= (y+b)//2 <= 1760 and r-x >= 95:
                     cells.append(((y+b)//2, (x+r)//2, m[1], int(m[2])))
         print(size, stage, page, sorted(cells))
-        assert cells
+        assert cells, [node.attrib for node in root.iter("node") if "Top on" in node.get("content-desc", "")]
         for y, x, name, count in sorted(cells):
             i = names.index(name)
             assert count == counts[i]
