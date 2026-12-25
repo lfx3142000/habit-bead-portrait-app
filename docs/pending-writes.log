@@ -1,0 +1,35 @@
+> Task :app:assembleDebug
+> Task :app:testDebugUnitTest
+> Task :app:lintDebug
+> Task :app:assembleDebugAndroidTest
+Starting 21 tests on emulator-5554 - 13
+Finished 21 tests on emulator-5554 - 13
+app/build/outputs/apk/debug/app-debug.apk: OK
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w480dp-h1011dp-normal-long-notround-nowidecg-lowdr-port-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2346x1080-v33
+Found SmokeHabit today with 0 beads [(983, 918)]
+Found DiscardMe [(540, 1019)]
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w1067dp-h432dp-normal-long-notround-nowidecg-lowdr-land-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1026-v33
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w480dp-h1019dp-normal-long-notround-nowidecg-lowdr-port-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2346x1080-v33
+Found SmokeHabit today with 0 beads [(983, 918)]
+Found KeepMe [(540, 1019)]
+Found saved subtitle [(184, 918)]
+Found Goal 3 days [(735, 944)]
+Found SmokeHabit today with 0 beads [(983, 918)]
+Found SmokeHabit today with 0 beads [(983, 918)]
+Found Read today [(983, 796)]
+seed [(1, 'Grape', 1, 1, 1, 7)] [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', None), (2, 'Stretch', 'Quick daily movement', None), (3, 'Read', 'At least a few pages', None), (4, 'SmokeHabit', 'KeepMe', 3)] 20000 [] d2e58803631850dbed843fc60d081f0b5ab1a28aeae647f5264a6e0877c6dc11
+OK (1 test)
+20k entries launcherToSnapshotMs=1919 nineTapsMs=1306 drainWithFenceMs=639 sixCapTapsWithFenceMs=1373
+after-bursts [(1, 'Grape', 1, 1, 1, 19)] [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', None), (2, 'Stretch', 'Quick daily movement', None), (3, 'Read', 'At least a few pages', None), (4, 'SmokeHabit', 'KeepMe', 3)] 20002 [(3, 3), (4, 9)] d2e58803631850dbed843fc60d081f0b5ab1a28aeae647f5264a6e0877c6dc11
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w480dp-h1019dp-normal-long-notround-nowidecg-lowdr-port-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2346x1080-v33
+Found SmokeHabit today with 9 beads [(983, 918)]
+Found SmokeHabit today with 8 beads [(983, 918)]
+Found SmokeHabit today with 8 beads [(983, 796)]
+['Total frames rendered: 72', 'Janky frames: 59 (81.94%)']
+after-drag [(1, 'Grape', 1, 1, 1, 21)] [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', None), (2, 'Stretch', 'Quick daily movement', None), (4, 'SmokeHabit', 'KeepMe', 3), (3, 'Read', 'At least a few pages', None)] 20002 [(3, 3), (4, 8)] d2e58803631850dbed843fc60d081f0b5ab1a28aeae647f5264a6e0877c6dc11
+config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+Found SmokeHabit today with 8 beads [(951, 1059)]
+Found saved subtitle [(246, 1059)]
+Found Goal 3 days [(799, 984)]
+cold [(1, 'Grape', 1, 1, 1, 21)] [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', None), (2, 'Stretch', 'Quick daily movement', None), (4, 'SmokeHabit', 'KeepMe', 3), (3, 'Read', 'At least a few pages', None)] 20002 [(3, 3), (4, 8)] d2e58803631850dbed843fc60d081f0b5ab1a28aeae647f5264a6e0877c6dc11
+PASS pending taps, rotation, cap, decrement, reorder, notes, settings, goals and cold history

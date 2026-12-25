@@ -1,3 +1,26 @@
+# Milestone 6 — pending writes and historical data
+
+Candidate only. No merge or APK distribution. Physical Android unverified.
+
+[Run 51858553923](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51858553923) on [26cc5ff](https://github.com/lfx3142000/habit-bead-portrait-app/commit/26cc5ff0501edc8635dc23e08976a8f5efebeb85) passed debug assembly, JVM tests, lint, schema comparison, 21 regular Android tests and one separate launcher instrumentation test. [Filtered output](pending-writes.log) and [temporary evidence](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51858553923/artifacts/17877222105). The application debug APK SHA-256 matched the previous ordinary candidate exactly (70e27bff4b5ef4986ce0ea2c9db9febfdcad9582de84f2d1b01bb9c0bd03fc53). Only the test APK and CI driver contain the new test logic.
+
+## What the run proves
+
+* [Disposable driver](../scripts/pending_writes.py) launched MAIN/LAUNCHER, edited the subtitle, and rotated landscape and back. The unsaved DiscardMe draft and dialog disappeared without committing. Reopening and saving KeepMe worked. Draft retention remains a UX decision. The driver selected Dusk, enabled numbers and set a three-day goal.
+* After stopping the synthetic app the driver seeded four habits with 5,000 historical dates each, 8 through 5,007 days ago. It verified every original ID, local date, count and timestamp against the deterministic fixture, checked integrity and unique keys and compared snapshots. This tests reading existing history, not importing it.
+* [PendingTapTest](../app/src/androidTest/java/com/habitbeads/app/PendingTapTest.kt) used cell centers verified by the launcher and held the existing owner queue with a test-only suspended command. Nine pointer taps across two habits queued before two activity recreations. Storage was unchanged while blocked. On release the same owner committed 6 and 3. Six more taps on the first cell took 6 to 9. Revision went from 7 to 19, exactly 12 changes. The cap prevents counting individual no-op deliveries from database state.
+* Cold readback showed 20,002 rows. Long press reduced 9 to 8. Drag changed order from 1,2,3,4 to 1,2,4,3. Revision 21, both current counts, all prior history, saved subtitle, goal and display settings matched after another cold launch at 360 dp. No uncommitted process kill was simulated during this burst.
+
+## One timing sample
+
+API 33 GitHub-hosted emulator, SwiftShader software rendering, debug build, 480 dp burst. Instrumented activity start to first owner snapshot was 1,919 ms. Nine injected taps took 1,306 ms. Queue release to completion of a trailing snapshot command took 639 ms. Six cap-test taps including an idle wait and trailing command took 1,373 ms. These times include test overhead. Snapshot availability does not measure first visible frame. A separate post-relaunch sample including decrement and drag recorded 59 janky frames out of 72. It cannot isolate the burst or predict physical-device performance.
+
+The first attempt stopped at an in-process accessibility lookup before injecting taps. The passing driver used externally observed target coordinates and independent Room and SQLite assertions. Repeat via the candidate pending-writes workflow on an isolated runner. Remaining gates include physical-device responsiveness, unsaved-draft policy, paid entitlement continuity, and any desired process-kill guarantees for queued but uncommitted edits.
+
+---
+
+## Earlier checkpoints
+
 # Milestone 6 — interruption recovery
 
 Candidate only. Do not merge or distribute. Physical Android remains unverified.
