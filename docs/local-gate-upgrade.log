@@ -1,0 +1,105 @@
+Job 160331970269
+> Task :app:assembleDebug
+> Task :app:testDebugUnitTest
+> Task :app:lintDebug
+> Task :app:assembleDebugAndroidTest
+416eb0730405b6a8d76900644b9f99469f3b24261893f61a43a5eb864833fe91  55.apk
+70e27bff4b5ef4986ce0ea2c9db9febfdcad9582de84f2d1b01bb9c0bd03fc53  app/build/outputs/apk/debug/app-debug.apk
+Signer #1 certificate SHA-256 digest: f21d623809f14410a5df8b0a73b90771f060a385646d09bfcd055bc9f72496e5
+Installed 1055 uid 10176
+Found custom low red [(279, 1284)]
+Found Cancel [(594, 1960)]
+Found Cancel [(594, 1899)]
+Found Custom colors unlocked [(459, 1385)]
+GATE VERIFIED simulated
+SQLite verified v1 1 c1b6373cc449554e9a4f02469c2b0b10
+v1 {'version': 1, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798239261125, 1798239261125), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798239261161, 1798239261161), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798239261320, 1798239261320), (4, 'Fourth', '', -4755873, 1, 3, 0, 1798239284280, 1798239284280), (5, 'Fifth', '', -4755873, 1, 4, 0, 1798239300357, 1798239300357), (6, 'Sixth', '', -14520737, 1, 5, 0, 1798239322727, 1798239322727)], 'entries': [(6, '2026-12-24', 1, 1798239335235), (6, '2026-12-25', 2, 1798239332074)]}
+PREFS MATCH v1 94a0c621d237d7dd98a7e3d1e96115b8f4ff78ceca5a3293e8992c2b2146c87f
+Installed 1056 uid 10176
+Found Cancel [(594, 1960)]
+Found Cancel [(594, 1899)]
+Found Custom colors unlocked [(459, 1385)]
+GATE VERIFIED simulated
+Found Erase all habits and restore defaults… [(540, 1716)]
+Found Erase all habits and restore defaults? [(540, 1052)]
+Found Cancel [(454, 1448)]
+SQLite verified after-cancel 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+after-cancel {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798239261125, 1798239261125), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798239261161, 1798239261161), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798239261320, 1798239261320), (4, 'Fourth', '', -4755873, 1, 3, 0, 1798239284280, 1798239284280), (5, 'Fifth', '', -4755873, 1, 4, 0, 1798239300357, 1798239300357), (6, 'Sixth', '', -14520737, 1, 5, 0, 1798239322727, 1798239322727)], 'entries': [(6, '2026-12-24', 1, 1798239335235), (6, '2026-12-25', 2, 1798239332074)], 'goals': {1: None, 2: None, 3: None, 4: None, 5: None, 6: None}, 'settings': [(1, 'Warm', 0, 1, 1, 1)]}
+PREFS MATCH after-cancel 94a0c621d237d7dd98a7e3d1e96115b8f4ff78ceca5a3293e8992c2b2146c87f
+Found Cancel [(594, 1960)]
+Found Cancel [(594, 1899)]
+Found Custom colors unlocked [(459, 1385)]
+GATE VERIFIED simulated
+SQLite verified cold 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+cold {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798239261125, 1798239261125), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798239261161, 1798239261161), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798239261320, 1798239261320), (4, 'Fourth', '', -4755873, 1, 3, 0, 1798239284280, 1798239284280), (5, 'Fifth', '', -4755873, 1, 4, 0, 1798239300357, 1798239300357), (6, 'Sixth', '', -14520737, 1, 5, 0, 1798239322727, 1798239322727)], 'entries': [(6, '2026-12-24', 1, 1798239335235), (6, '2026-12-25', 2, 1798239332074)], 'goals': {1: None, 2: None, 3: None, 4: None, 5: None, 6: None}, 'settings': [(1, 'Warm', 0, 1, 1, 1)]}
+PREFS MATCH cold 94a0c621d237d7dd98a7e3d1e96115b8f4ff78ceca5a3293e8992c2b2146c87f
+PASS upgrade, gate, full history, color, cancel and cold start
+Found custom low red [(279, 1284)]
+SQLite verified seventh 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+seventh {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798239261125, 1798239261125), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798239261161, 1798239261161), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798239261320, 1798239261320), (4, 'Fourth', '', -4755873, 1, 3, 0, 1798239284280, 1798239284280), (5, 'Fifth', '', -4755873, 1, 4, 0, 1798239300357, 1798239300357), (6, 'Sixth', '', -14520737, 1, 5, 0, 1798239322727, 1798239322727), (7, 'Seventh', '', -14520737, 1, 6, 0, 1798239486641, 1798239486641)], 'entries': [(6, '2026-12-24', 1, 1798239335235), (6, '2026-12-25', 2, 1798239332074)], 'goals': {1: None, 2: None, 3: None, 4: None, 5: None, 6: None, 7: None}, 'settings': [(1, 'Warm', 0, 1, 1, 2)]}
+PREFS MATCH seventh 94a0c621d237d7dd98a7e3d1e96115b8f4ff78ceca5a3293e8992c2b2146c87f
+Found Erase all habits and restore defaults… [(540, 1716)]
+Found Erase all habits and restore defaults? [(540, 1052)]
+Found Erase all habits [(710, 1448)]
+SQLite verified reset 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+reset {'version': 2, 'rows': [(8, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798239508011, 1798239508011), (9, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798239508012, 1798239508012), (10, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798239508012, 1798239508012)], 'entries': [], 'goals': {8: None, 9: None, 10: None}, 'settings': [(1, 'Warm', 0, 1, 1, 3)]}
+PREFS MATCH reset 94a0c621d237d7dd98a7e3d1e96115b8f4ff78ceca5a3293e8992c2b2146c87f
+Found Cancel [(594, 1964)]
+Found Cancel [(594, 1899)]
+Found Custom colors unlocked [(459, 1385)]
+GATE VERIFIED simulated
+Found custom low red [(279, 1284)]
+SQLite verified post-reset 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+post-reset {'version': 2, 'rows': [(8, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798239508011, 1798239508011), (9, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798239508012, 1798239508012), (10, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798239508012, 1798239508012), (11, 'NewFour', '', -4755873, 1, 3, 0, 1798239534160, 1798239534160), (12, 'NewFive', '', -4755873, 1, 4, 0, 1798239546650, 1798239546650), (13, 'NewSix', '', -14520737, 1, 5, 0, 1798239595243, 1798239595243)], 'entries': [], 'goals': {8: None, 9: None, 10: None, 11: None, 12: None, 13: None}, 'settings': [(1, 'Warm', 0, 1, 1, 6)]}
+PREFS MATCH post-reset 94a0c621d237d7dd98a7e3d1e96115b8f4ff78ceca5a3293e8992c2b2146c87f
+PASS explicit disposable reset, relaunch and gate recheck 6
+
+Job 160331970480
+> Task :app:assembleDebug
+> Task :app:testDebugUnitTest
+> Task :app:lintDebug
+> Task :app:assembleDebugAndroidTest
+416eb0730405b6a8d76900644b9f99469f3b24261893f61a43a5eb864833fe91  55.apk
+70e27bff4b5ef4986ce0ea2c9db9febfdcad9582de84f2d1b01bb9c0bd03fc53  app/build/outputs/apk/debug/app-debug.apk
+Signer #1 certificate SHA-256 digest: f21d623809f14410a5df8b0a73b90771f060a385646d09bfcd055bc9f72496e5
+Installed 1055 uid 10174
+Found Cancel [(594, 1647)]
+Found Unlock Habit Beads [(468, 894)]
+Found Custom colors require premium [(512, 1362)]
+GATE VERIFIED free
+SQLite verified v1 1 c1b6373cc449554e9a4f02469c2b0b10
+v1 {'version': 1, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798239138402, 1798239138402), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798239138412, 1798239138412), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798239138418, 1798239138418), (4, 'Fourth', '', -4755873, 1, 3, 0, 1798239161293, 1798239161293), (5, 'Fifth', '', -4755873, 1, 4, 0, 1798239175157, 1798239175157)], 'entries': [(5, '2026-12-24', 1, 1798239185228), (5, '2026-12-25', 2, 1798239182166)]}
+PREFS MATCH v1 63502806a9364425ce24544b30689f59ff46b853d24817ddc862ffb7b4eec17a
+Installed 1056 uid 10174
+Found Cancel [(594, 1647)]
+Found Unlock Habit Beads [(468, 894)]
+Found Custom colors require premium [(512, 1362)]
+GATE VERIFIED free
+Found Erase all habits and restore defaults… [(540, 1693)]
+Found Erase all habits and restore defaults? [(540, 1011)]
+Found Cancel [(454, 1407)]
+SQLite verified after-cancel 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+after-cancel {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798239138402, 1798239138402), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798239138412, 1798239138412), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798239138418, 1798239138418), (4, 'Fourth', '', -4755873, 1, 3, 0, 1798239161293, 1798239161293), (5, 'Fifth', '', -4755873, 1, 4, 0, 1798239175157, 1798239175157)], 'entries': [(5, '2026-12-24', 1, 1798239185228), (5, '2026-12-25', 2, 1798239182166)], 'goals': {1: None, 2: None, 3: None, 4: None, 5: None}, 'settings': [(1, 'Warm', 0, 1, 1, 1)]}
+PREFS MATCH after-cancel 63502806a9364425ce24544b30689f59ff46b853d24817ddc862ffb7b4eec17a
+Found Cancel [(594, 1647)]
+Found Unlock Habit Beads [(468, 894)]
+Found Custom colors require premium [(512, 1362)]
+GATE VERIFIED free
+SQLite verified cold 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+cold {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798239138402, 1798239138402), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798239138412, 1798239138412), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798239138418, 1798239138418), (4, 'Fourth', '', -4755873, 1, 3, 0, 1798239161293, 1798239161293), (5, 'Fifth', '', -4755873, 1, 4, 0, 1798239175157, 1798239175157)], 'entries': [(5, '2026-12-24', 1, 1798239185228), (5, '2026-12-25', 2, 1798239182166)], 'goals': {1: None, 2: None, 3: None, 4: None, 5: None}, 'settings': [(1, 'Warm', 0, 1, 1, 1)]}
+PREFS MATCH cold 63502806a9364425ce24544b30689f59ff46b853d24817ddc862ffb7b4eec17a
+PASS upgrade, gate, full history, color, cancel and cold start
+Found Erase all habits and restore defaults… [(540, 1693)]
+Found Erase all habits and restore defaults? [(540, 1011)]
+Found Erase all habits [(710, 1407)]
+SQLite verified reset 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+reset {'version': 2, 'rows': [(6, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798239319226, 1798239319226), (7, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798239319227, 1798239319227), (8, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798239319227, 1798239319227)], 'entries': [], 'goals': {6: None, 7: None, 8: None}, 'settings': [(1, 'Warm', 0, 1, 1, 2)]}
+PREFS MATCH reset 63502806a9364425ce24544b30689f59ff46b853d24817ddc862ffb7b4eec17a
+Found Cancel [(594, 1647)]
+Found Unlock Habit Beads [(468, 894)]
+Found Custom colors require premium [(512, 1362)]
+GATE VERIFIED free
+SQLite verified post-reset 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+post-reset {'version': 2, 'rows': [(6, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798239319226, 1798239319226), (7, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798239319227, 1798239319227), (8, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798239319227, 1798239319227), (9, 'NewFour', '', -4755873, 1, 3, 0, 1798239340051, 1798239340051), (10, 'NewFive', '', -4755873, 1, 4, 0, 1798239351800, 1798239351800)], 'entries': [], 'goals': {6: None, 7: None, 8: None, 9: None, 10: None}, 'settings': [(1, 'Warm', 0, 1, 1, 4)]}
+PREFS MATCH post-reset 63502806a9364425ce24544b30689f59ff46b853d24817ddc862ffb7b4eec17a
+PASS explicit disposable reset, relaunch and gate recheck 5

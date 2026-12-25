@@ -1,3 +1,26 @@
+# Milestone 6 — local preference continuity
+
+**Candidate only. No merge or distribution.** These tests establish behavior of a synthetic local flag only. They do not establish purchase ownership, license verification, store restoration or entitlement continuity through Play Billing.
+
+[Run 51859831215](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51859831215) at [0d1341a](https://github.com/lfx3142000/habit-bead-portrait-app/commit/0d1341a6e31ce51baeea39b24a47cf25c0fbb6ab) passed both signed upgrade jobs, assembly, JVM tests, lint, schema comparison and the connected test task. The separate pending-tap fixture was not invoked. [Permanent log](local-gate-upgrade.log) and temporary [free](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51859831215/artifacts/17877501707) and [simulated premium](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51859831215/artifacts/17878027231) evidence.
+
+## Method
+
+The [workflow](../.github/workflows/signed-upgrade.yml) selects these two jobs with both [candidate-upgrade] and [local-gates] push markers. The [driver](../scripts/local_gate_upgrade.py) requires the disposable CI AVD, no installed package, original build 55 digest and a virgin preferences directory. It creates a synthetic Boolean and unrelated sentinel before first launch. After that it only reads the file. Both jobs exercised MAIN/LAUNCHER, verified matching signatures and unchanged package UIDs across install -r from version code 1055 to 1056, and verified the exact ordinary candidate APK digest. No APK was uploaded.
+
+| Profile | Build 55 → candidate, Cancel and cold restart | After explicit disposable reset and relaunch |
+|---|---|---|
+| Free | Five habits retained. Sixth blocked. Custom color controls locked. | Three defaults, empty history, no goals. Two new rows allowed. Sixth still blocked. |
+| Simulated premium | Six habits including a custom RGB sixth retained. Added a seventh with the same custom color. | Three defaults, empty history, no goals. Added three rows including a custom sixth. |
+
+Before reset, each profile retained original ordered row fields and timestamps, one bead on Dec 24 and two on Dec 25, 2026 (emulator dates). Full preference bytes, including premium_unlocked, matched the initial fixture at every checkpoint through reset and subsequent additions. Per-profile hashes are in the log. Neither the settings schema nor the backup codec includes entitlement state. JVM codec checks cover omission and rejection of injected premium data. No live backup file was exported.
+
+No purchase, account, credentials, billing connection or owner records were involved. Physical phone responsiveness and the policy for unsaved drafts during rotation remain separate open questions.
+
+---
+
+## Earlier checkpoint history
+
 # Milestone 6 — pending writes and historical data
 
 Candidate only. No merge or APK distribution. Physical Android unverified.
