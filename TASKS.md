@@ -101,7 +101,8 @@ Phone check with a test habit
 * [ ] Design and update app icon (replace placeholder launcher icon with final branded artwork)
 * [ ] Create release keystore and configure GitHub secrets for signed AAB builds
 * [ ] Wire Google Play Billing for the `premium_unlock` one-time product
-* [ ] Run performance validation: rotate 20 times, stress test with 5 and 20 habits, profile scrolling
+* [x] API 33 emulator rotation and persistence checkpoint with 5 and 20 synthetic habits. [Run 51804631728](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51804631728) and [filtered log](docs/portrait-rotation.log). Each fixture passed 20 alternating configuration changes and a separate cold launch. The log lists ID, name, today's count and weekly goal in display order. Only Top, Middle and Last were tapped. All rows were reached in portrait. Landscape coverage was limited to orientation and app visibility.
+* Emulator gfxinfo flagged 49/59 and 149/193 frames respectively during logging and grid traversal. Five rows fit without scrolling. The 20-row sample includes swipes. Software rendering and mixed interactions limit interpretation. Physical phone smoothness remains unverified.
 * [ ] Complete Manual QA checklist from `docs/GOOGLE_PLAY_RELEASE_PREP.md`
 * [ ] Set up Google Play Console app listing, store screenshots, and Data Safety form
 

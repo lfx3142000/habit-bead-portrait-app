@@ -1,0 +1,74 @@
+5 logged 0 [(735, 951, 'Top', 1), (897, 951, 'Row02', 1), (1059, 951, 'Middle', 2), (1221, 951, 'Row04', 1), (1383, 951, 'Last', 3)]
+5 logged 2026-12-25 [(1, 'Top', 2, 2), (2, 'Row02', 1, 1), (3, 'Middle', 3, 4), (4, 'Row04', 1, 1), (5, 'Last', 4, 6)]
+5 ['Total frames rendered: 59', 'Janky frames: 49 (83.05%)']
+5 rotation 1 3792 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w800dp-h312dp-normal-long-notround-nowidecg-lowdr-land-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1008-v33
+5 rotation 2 3792 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+5 rotation 3 3792 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w800dp-h312dp-normal-long-notround-nowidecg-lowdr-land-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1008-v33
+5 rotation 4 3792 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+5 rotation 5 3792 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w800dp-h312dp-normal-long-notround-nowidecg-lowdr-land-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1008-v33
+5 rotation 6 3792 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+5 rotation 7 3792 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w800dp-h312dp-normal-long-notround-nowidecg-lowdr-land-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1008-v33
+5 rotation 8 3792 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+5 rotation 9 3792 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w800dp-h312dp-normal-long-notround-nowidecg-lowdr-land-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1008-v33
+5 rotation 10 3792 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+5 rotation 11 3792 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w800dp-h312dp-normal-long-notround-nowidecg-lowdr-land-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1008-v33
+5 rotation 12 3792 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+5 rotation 13 3792 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w800dp-h312dp-normal-long-notround-nowidecg-lowdr-land-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1008-v33
+5 rotation 14 3792 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+5 rotation 15 3792 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w800dp-h312dp-normal-long-notround-nowidecg-lowdr-land-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1008-v33
+5 rotation 16 3792 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+5 rotation 17 3792 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w800dp-h312dp-normal-long-notround-nowidecg-lowdr-land-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1008-v33
+5 rotation 18 3792 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+5 rotation 19 3792 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w800dp-h312dp-normal-long-notround-nowidecg-lowdr-land-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1008-v33
+5 rotation 20 3792 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+5 rotated 0 [(735, 951, 'Top', 2), (897, 951, 'Row02', 1), (1059, 951, 'Middle', 3), (1221, 951, 'Row04', 1), (1383, 951, 'Last', 4)]
+5 rotated 2026-12-25 [(1, 'Top', 2, 2), (2, 'Row02', 1, 1), (3, 'Middle', 3, 4), (4, 'Row04', 1, 1), (5, 'Last', 4, 6)]
+5 cold 0 [(735, 951, 'Top', 2), (897, 951, 'Row02', 1), (1059, 951, 'Middle', 3), (1221, 951, 'Row04', 1), (1383, 951, 'Last', 4)]
+5 cold 2026-12-25 [(1, 'Top', 2, 2), (2, 'Row02', 1, 1), (3, 'Middle', 3, 4), (4, 'Row04', 1, 1), (5, 'Last', 4, 6)]
+Visible goal 2
+Visible goal 4
+Visible goal 6
+PASS 5
+20 logged 0 [(735, 951, 'Top', 1), (897, 951, 'Row02', 1), (1059, 951, 'Row03', 1), (1221, 951, 'Row04', 1), (1383, 951, 'Row05', 1), (1545, 951, 'Row06', 1), (1707, 951, 'Row07', 1)]
+20 logged 1 [(835, 951, 'Row05', 1), (997, 951, 'Row06', 1), (1159, 951, 'Row07', 1), (1321, 951, 'Row08', 1), (1483, 951, 'Row09', 1), (1645, 951, 'Row10', 1)]
+20 logged 2 [(768, 951, 'Row08', 1), (930, 951, 'Row09', 1), (1092, 951, 'Row10', 1), (1254, 951, 'Middle', 2), (1416, 951, 'Row12', 1), (1578, 951, 'Row13', 1), (1740, 951, 'Row14', 1)]
+20 logged 3 [(739, 951, 'Middle', 3), (901, 951, 'Row12', 1), (1063, 951, 'Row13', 1), (1225, 951, 'Row14', 1), (1387, 951, 'Row15', 1), (1549, 951, 'Row16', 1), (1711, 951, 'Row17', 1)]
+20 logged 4 [(759, 951, 'Row14', 1), (921, 951, 'Row15', 1), (1083, 951, 'Row16', 1), (1245, 951, 'Row17', 1), (1407, 951, 'Row18', 1), (1569, 951, 'Row19', 1), (1731, 951, 'Last', 3)]
+20 logged 2026-12-25 [(1, 'Top', 2, 2), (2, 'Row02', 1, 1), (3, 'Row03', 1, 1), (4, 'Row04', 1, 1), (5, 'Row05', 1, 1), (6, 'Row06', 1, 1), (7, 'Row07', 1, 1), (8, 'Row08', 1, 1), (9, 'Row09', 1, 1), (10, 'Row10', 1, 1), (11, 'Middle', 3, 4), (12, 'Row12', 1, 1), (13, 'Row13', 1, 1), (14, 'Row14', 1, 1), (15, 'Row15', 1, 1), (16, 'Row16', 1, 1), (17, 'Row17', 1, 1), (18, 'Row18', 1, 1), (19, 'Row19', 1, 1), (20, 'Last', 4, 6)]
+20 ['Total frames rendered: 193', 'Janky frames: 149 (77.20%)']
+20 rotation 1 7788 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w800dp-h312dp-normal-long-notround-nowidecg-lowdr-land-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1008-v33
+20 rotation 2 7788 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+20 rotation 3 7788 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w800dp-h312dp-normal-long-notround-nowidecg-lowdr-land-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1008-v33
+20 rotation 4 7788 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+20 rotation 5 7788 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w800dp-h312dp-normal-long-notround-nowidecg-lowdr-land-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1008-v33
+20 rotation 6 7788 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+20 rotation 7 7788 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w800dp-h312dp-normal-long-notround-nowidecg-lowdr-land-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1008-v33
+20 rotation 8 7788 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+20 rotation 9 7788 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w800dp-h312dp-normal-long-notround-nowidecg-lowdr-land-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1008-v33
+20 rotation 10 7788 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+20 rotation 11 7788 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w800dp-h312dp-normal-long-notround-nowidecg-lowdr-land-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1008-v33
+20 rotation 12 7788 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+20 rotation 13 7788 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w800dp-h312dp-normal-long-notround-nowidecg-lowdr-land-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1008-v33
+20 rotation 14 7788 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+20 rotation 15 7788 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w800dp-h312dp-normal-long-notround-nowidecg-lowdr-land-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1008-v33
+20 rotation 16 7788 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+20 rotation 17 7788 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w800dp-h312dp-normal-long-notround-nowidecg-lowdr-land-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1008-v33
+20 rotation 18 7788 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+20 rotation 19 7788 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w800dp-h312dp-normal-long-notround-nowidecg-lowdr-land-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1008-v33
+20 rotation 20 7788 config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+20 rotated 0 [(735, 951, 'Top', 2), (897, 951, 'Row02', 1), (1059, 951, 'Row03', 1), (1221, 951, 'Row04', 1), (1383, 951, 'Row05', 1), (1545, 951, 'Row06', 1), (1707, 951, 'Row07', 1)]
+20 rotated 1 [(722, 951, 'Row04', 1), (884, 951, 'Row05', 1), (1046, 951, 'Row06', 1), (1208, 951, 'Row07', 1), (1370, 951, 'Row08', 1), (1532, 951, 'Row09', 1), (1694, 951, 'Row10', 1)]
+20 rotated 2 [(706, 951, 'Row07', 1), (868, 951, 'Row08', 1), (1030, 951, 'Row09', 1), (1192, 951, 'Row10', 1), (1354, 951, 'Middle', 3), (1516, 951, 'Row12', 1), (1678, 951, 'Row13', 1)]
+20 rotated 3 [(808, 951, 'Middle', 3), (970, 951, 'Row12', 1), (1132, 951, 'Row13', 1), (1294, 951, 'Row14', 1), (1456, 951, 'Row15', 1), (1618, 951, 'Row16', 1)]
+20 rotated 4 [(760, 951, 'Row14', 1), (922, 951, 'Row15', 1), (1084, 951, 'Row16', 1), (1246, 951, 'Row17', 1), (1408, 951, 'Row18', 1), (1570, 951, 'Row19', 1), (1732, 951, 'Last', 4)]
+20 rotated 2026-12-25 [(1, 'Top', 2, 2), (2, 'Row02', 1, 1), (3, 'Row03', 1, 1), (4, 'Row04', 1, 1), (5, 'Row05', 1, 1), (6, 'Row06', 1, 1), (7, 'Row07', 1, 1), (8, 'Row08', 1, 1), (9, 'Row09', 1, 1), (10, 'Row10', 1, 1), (11, 'Middle', 3, 4), (12, 'Row12', 1, 1), (13, 'Row13', 1, 1), (14, 'Row14', 1, 1), (15, 'Row15', 1, 1), (16, 'Row16', 1, 1), (17, 'Row17', 1, 1), (18, 'Row18', 1, 1), (19, 'Row19', 1, 1), (20, 'Last', 4, 6)]
+20 cold 0 [(735, 951, 'Top', 2), (897, 951, 'Row02', 1), (1059, 951, 'Row03', 1), (1221, 951, 'Row04', 1), (1383, 951, 'Row05', 1), (1545, 951, 'Row06', 1), (1707, 951, 'Row07', 1)]
+20 cold 1 [(843, 951, 'Row05', 1), (1005, 951, 'Row06', 1), (1167, 951, 'Row07', 1), (1329, 951, 'Row08', 1), (1491, 951, 'Row09', 1), (1653, 951, 'Row10', 1)]
+20 cold 2 [(792, 951, 'Row08', 1), (954, 951, 'Row09', 1), (1116, 951, 'Row10', 1), (1278, 951, 'Middle', 3), (1440, 951, 'Row12', 1), (1602, 951, 'Row13', 1)]
+20 cold 3 [(747, 951, 'Middle', 3), (909, 951, 'Row12', 1), (1071, 951, 'Row13', 1), (1233, 951, 'Row14', 1), (1395, 951, 'Row15', 1), (1557, 951, 'Row16', 1), (1719, 951, 'Row17', 1)]
+20 cold 4 [(759, 951, 'Row14', 1), (921, 951, 'Row15', 1), (1083, 951, 'Row16', 1), (1245, 951, 'Row17', 1), (1407, 951, 'Row18', 1), (1569, 951, 'Row19', 1), (1731, 951, 'Last', 4)]
+20 cold 2026-12-25 [(1, 'Top', 2, 2), (2, 'Row02', 1, 1), (3, 'Row03', 1, 1), (4, 'Row04', 1, 1), (5, 'Row05', 1, 1), (6, 'Row06', 1, 1), (7, 'Row07', 1, 1), (8, 'Row08', 1, 1), (9, 'Row09', 1, 1), (10, 'Row10', 1, 1), (11, 'Middle', 3, 4), (12, 'Row12', 1, 1), (13, 'Row13', 1, 1), (14, 'Row14', 1, 1), (15, 'Row15', 1, 1), (16, 'Row16', 1, 1), (17, 'Row17', 1, 1), (18, 'Row18', 1, 1), (19, 'Row19', 1, 1), (20, 'Last', 4, 6)]
+Visible goal 2
+Visible goal 4
+Visible goal 6
+PASS 20
