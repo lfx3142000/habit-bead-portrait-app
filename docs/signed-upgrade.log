@@ -1,0 +1,71 @@
+Job 160311429156
+> Task :app:assembleDebug
+> Task :app:testDebugUnitTest
+> Task :app:lintDebug
+> Task :app:assembleDebugAndroidTest
+416eb0730405b6a8d76900644b9f99469f3b24261893f61a43a5eb864833fe91  55.apk
+70e27bff4b5ef4986ce0ea2c9db9febfdcad9582de84f2d1b01bb9c0bd03fc53  app/build/outputs/apk/debug/app-debug.apk
+Signer #1 certificate SHA-256 digest: f21d623809f14410a5df8b0a73b90771f060a385646d09bfcd055bc9f72496e5
+Finished 21 tests on emulator-5554 - 13
+Installed 1055 uid 10176
+Found Delete habit [(346, 1480)]
+Found SmokeHabit today with 0 beads [(983, 796)]
+Found SmokeHabit today with 1 beads [(983, 796)]
+Found SmokeHabit today with 2 beads [(983, 796)]
+Found Goal 3 days [(735, 813)]
+Found Goal 5 days [(735, 682)]
+Found SmokeHabit today with 2 beads [(983, 796)]
+before {'version': 1, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798235873617, 1798235873617), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798235873707, 1798235890450), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798235874072, 1798235874072), (4, 'SmokeHabit', '', -4755873, 1, 2, 0, 1798235907810, 1798235907810), (5, 'Read', '', -4755873, 1, 3, 0, 1798235934271, 1798235934271)], 'entries': [(3, '2026-12-25', 1, 1798235940789), (4, '2026-12-24', 1, 1798235920827), (4, '2026-12-25', 2, 1798235915051)]}
+Installed 1056 uid 10176
+Stopped startup PID 7658
+interrupted {'version': 1, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798235873617, 1798235873617), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798235873707, 1798235890450), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798235874072, 1798235874072), (4, 'SmokeHabit', '', -4755873, 1, 2, 0, 1798235907810, 1798235907810), (5, 'Read', '', -4755873, 1, 3, 0, 1798235934271, 1798235934271)], 'entries': [(3, '2026-12-25', 1, 1798235940789), (4, '2026-12-24', 1, 1798235920827), (4, '2026-12-25', 2, 1798235915051)]}
+Found SmokeHabit today with 2 beads [(983, 796)]
+Found Goal 3 days [(735, 813)]
+Found 2 days [(277, 836)]
+Found Goal 5 days [(735, 682)]
+Found Erase all habits and restore defaults… [(540, 1693)]
+Found Cancel [(454, 1407)]
+Found SmokeHabit today with 2 beads [(983, 796)]
+after {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798235873617, 1798235873617), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798235873707, 1798235890450), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798235874072, 1798235874072), (4, 'SmokeHabit', '', -4755873, 1, 2, 0, 1798235907810, 1798235907810), (5, 'Read', '', -4755873, 1, 3, 0, 1798235934271, 1798235934271)], 'entries': [(3, '2026-12-25', 1, 1798235940789), (4, '2026-12-24', 1, 1798235920827), (4, '2026-12-25', 2, 1798235915051)], 'goals': {1: None, 2: None, 3: 5, 4: 3, 5: None}, 'settings': [(1, 'Grape', 1, 1, 1, 1)]}
+Found SmokeHabit today with 2 beads [(951, 1059)]
+cold {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798235873617, 1798235873617), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798235873707, 1798235890450), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798235874072, 1798235874072), (4, 'SmokeHabit', '', -4755873, 1, 2, 0, 1798235907810, 1798235907810), (5, 'Read', '', -4755873, 1, 3, 0, 1798235934271, 1798235934271)], 'entries': [(3, '2026-12-25', 1, 1798235940789), (4, '2026-12-24', 1, 1798235920827), (4, '2026-12-25', 2, 1798235915051)], 'goals': {1: None, 2: None, 3: 5, 4: 3, 5: None}, 'settings': [(1, 'Grape', 1, 1, 1, 1)]}
+PASS signed upgrade and cold persistence populated
+Found SmokeHabit today with 2 beads [(983, 796)]
+Found SmokeHabit today with 1 beads [(983, 796)]
+Found SmokeHabit today with 0 beads [(983, 796)]
+Found SmokeHabit today with 0 beads [(983, 796)]
+Found SmokeHabit today with 1 beads [(983, 796)]
+Found Goal 3 days [(735, 813)]
+edits {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798235873617, 1798235873617), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798235873707, 1798235890450), (4, 'SmokeHabitEdited', '', -4755873, 1, 1, 0, 1798235907810, 1798236099253), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798235874072, 1798235874072), (5, 'Read', '', -4755873, 1, 3, 0, 1798235934271, 1798235934271)], 'entries': [(3, '2026-12-25', 1, 1798235940789), (4, '2026-12-24', 1, 1798235920827), (4, '2026-12-25', 1, 1798236065687)], 'goals': {1: None, 2: None, 3: 5, 4: None, 5: None}, 'settings': [(1, 'Grape', 1, 1, 1, 7)]}
+Order after drag [1, 4, 3, 5]
+Found Delete habit [(346, 1485)]
+archived {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798235873617, 1798235873617), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798235873707, 1798235890450), (3, 'Read', 'At least a few pages', -4889226, 1, 1, 0, 1798235874072, 1798236116481), (4, 'SmokeHabitEdited', '', -4755873, 1, 1, 1, 1798235907810, 1798236116481), (5, 'Read', '', -4755873, 1, 2, 0, 1798235934271, 1798236116481)], 'entries': [(3, '2026-12-25', 1, 1798235940789)], 'goals': {1: None, 2: None, 3: 5, 4: None, 5: None}, 'settings': [(1, 'Grape', 1, 1, 1, 8)]}
+Found Erase all habits and restore defaults… [(540, 1693)]
+Found Erase all habits and restore defaults? [(540, 1011)]
+Found Erase all habits [(710, 1407)]
+reset {'version': 2, 'rows': [(6, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798236136308, 1798236136308), (7, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798236136308, 1798236136308), (8, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798236136309, 1798236136309)], 'entries': [], 'goals': {6: None, 7: None, 8: None}, 'settings': [(1, 'Grape', 1, 1, 1, 9)]}
+reset-cold {'version': 2, 'rows': [(6, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798236136308, 1798236136308), (7, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798236136308, 1798236136308), (8, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798236136309, 1798236136309)], 'entries': [], 'goals': {6: None, 7: None, 8: None}, 'settings': [(1, 'Grape', 1, 1, 1, 9)]}
+PASS editing, goal removal, archive, reset and unchanged legacy file
+
+Job 160311428920
+> Task :app:assembleDebug
+> Task :app:testDebugUnitTest
+> Task :app:lintDebug
+> Task :app:assembleDebugAndroidTest
+416eb0730405b6a8d76900644b9f99469f3b24261893f61a43a5eb864833fe91  55.apk
+70e27bff4b5ef4986ce0ea2c9db9febfdcad9582de84f2d1b01bb9c0bd03fc53  app/build/outputs/apk/debug/app-debug.apk
+Signer #1 certificate SHA-256 digest: f21d623809f14410a5df8b0a73b90771f060a385646d09bfcd055bc9f72496e5
+Installed 1055 uid 10174
+Found Delete habit [(346, 1480)]
+Found Delete habit [(346, 1480)]
+Found Delete habit [(346, 1480)]
+Found No habits yet [(540, 1223)]
+before {'version': 1, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 1, 1798235855652, 1798235903188), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798235855666, 1798235880906), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 1, 1798235855670, 1798235891965)], 'entries': []}
+Installed 1056 uid 10174
+Stopped startup PID 5698
+interrupted {'version': 1, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 1, 1798235855652, 1798235903188), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798235855666, 1798235880906), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 1, 1798235855670, 1798235891965)], 'entries': []}
+Found No habits yet [(540, 1223)]
+after {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 1, 1798235855652, 1798235903188), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798235855666, 1798235880906), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 1, 1798235855670, 1798235891965)], 'entries': [], 'goals': {1: None, 2: None, 3: None}, 'settings': [(1, 'Warm', 0, 1, 1, 1)]}
+Found No habits yet [(540, 1200)]
+cold {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 1, 1798235855652, 1798235903188), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798235855666, 1798235880906), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 1, 1798235855670, 1798235891965)], 'entries': [], 'goals': {1: None, 2: None, 3: None}, 'settings': [(1, 'Warm', 0, 1, 1, 1)]}
+PASS signed upgrade and cold persistence archived-only

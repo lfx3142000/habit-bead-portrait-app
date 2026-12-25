@@ -1,3 +1,31 @@
+# Milestone 6 — signed in-place upgrade
+
+**Candidate only. No merge or distribution. Physical Android unverified.**
+
+[Run 51853447628](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51853447628) at [7bb6389](https://github.com/lfx3142000/habit-bead-portrait-app/commit/7bb6389358dab0f0f68114b93560ff47647db6d1) passed both disposable API 33 launcher scenarios, debug assembly, JVM tests, lint, schema comparison and 21 instrumentation tests. [Filtered job output](signed-upgrade.log) preserves the synthetic database comparisons and digests. Temporary artifacts contain [populated evidence](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51853447628/artifacts/17874448410) and [archived-only evidence](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51853447628/artifacts/17874469133).
+
+## Provenance and method
+
+The [workflow](../.github/workflows/signed-upgrade.yml) fetched [original build 55](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51807181710/artifacts/17857200866), verified its pinned ZIP digest and compared apksigner certificate digests. Both jobs used the same APK hashes. The test-only version code 1056 is a local override for this candidate, not the separate v1 CI build 56. No candidate APK was uploaded. After archive expiry a matching retained original is required.
+
+The [script](../scripts/signed_upgrade.py) requires a new portraitSmoke emulator without the package. Each job starts build 55 from MAIN/LAUNCHER, builds its fixture by tapping through the app, stops it, then installs the candidate with adb install -r. No uninstall, clear or database injection between versions. Package UID stayed constant for each pair. SQLite snapshots include any WAL and pass integrity checks. The first attempt stopped at a premature PID lookup. The passing run waited for an actual process.
+
+## Results
+
+* Both candidate startup PIDs were force-stopped and confirmed absent. At that point each database was still v1. Relaunch with a different PID migrated it to v2. Reopening at 360 dp after 480 dp preserved snapshots exactly.
+* Active order 1, 3, 4, 5 survived including a displayOrder tie and archived ID 2. Both Read rows remained distinct. ID 3 had one bead and a five-day goal. ID 5 had neither. ID 4 kept one bead on Dec 24 and two on Dec 25, 2026 (emulator dates), two active days and a three-day goal. Cancel retained all data. Dusk and numbers persisted. The legacy file stayed byte-identical even after subsequent edits and reset.
+* Long press reduced two to one to zero. Tap restored one. Cleared the goal, edited the name, and observed drag order 1, 4, 3, 5. Archive cleared ID 4 history. Explicit reset on this disposable fixture produced new IDs 6–8 with no entries or goals. Dusk and numbers survived another cold launch.
+* Deleting all three defaults on v1 produced three archived rows. Both candidate launches kept the rows archived and showed the empty state. A truly zero-row database was covered separately by the prior synthetic launcher fixture.
+* DatabaseProvider supplies the single v2 owner. The entitlement getter remains read-only. No legacy tracker writer was found. AndroidManifest.xml registers only MainActivity. Dormant widget code uses that owner and separate widget configuration preferences. No home-screen widget was exercised.
+
+## Remaining gates
+
+No kill was observed inside a transaction or between v2 schema commit and preference import. Exception rollback and marker idempotence have separate instrumentation coverage. Rapid pending writes, rotation mid-edit, physical-device behavior, large-history performance and paid entitlement continuity on a real upgrade remain unverified. Keep the branch isolated. No change to the owner's installed build or main.
+
+---
+
+## Prior checkpoint history (superseded where noted)
+
 # Candidate launcher checkpoint — do not merge or distribute
 
 [Run 51811602558](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51811602558) tested a5ff8c4686a5a4e1e9a94cb5507f9fcdd6e7ae4c. Debug assembly, JVM tests, lint, pinned schema comparisons, 21 API 33 instrumentation tests and both [launcher scenarios](../scripts/candidate_ui.py) passed. [Evidence 17858976364](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51811602558/artifacts/17858976364) contains test logs, XML, screenshots and the schema. No APK was uploaded.
