@@ -103,7 +103,7 @@ def scan(stage, log=False):
                              node.get("content-desc", ""))
             if m:
                 x, y, r, b = map(int, re.findall(r"-?\d+", node.get("bounds")))
-                if b-y >= 95 and r-x >= 95:
+                if b-y >= 158 and y >= 650 and b <= 1820 and r-x >= 95:
                     cells.append(((y+b)//2, (x+r)//2, m[1], int(m[2])))
         print(size, stage, page, sorted(cells))
         assert cells
@@ -170,7 +170,9 @@ try:
         launch()
         shell("dumpsys", "gfxinfo", PACKAGE, "reset")
         scan("logged", True)
-        (OUT / f"{size}-frames.txt").write_text(shell("dumpsys", "gfxinfo", PACKAGE))
+        frames = shell("dumpsys", "gfxinfo", PACKAGE)
+        (OUT / f"{size}-frames.txt").write_text(frames)
+        print(size, [line for line in frames.splitlines() if "Janky frames:" in line or "Total frames rendered:" in line])
         if size == 20:
             for _ in range(5):
                 shell("input", "swipe", "940", "810", "940", "1350", "350")
