@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fixture: ${{ fromJSON(contains(github.event.head_commit.message, '[all-fixtures]') && '["populated","empty","free","simulated"]' || contains(github.event.head_commit.message, '[local-gates]') && '["free","simulated"]' || '["populated","empty"]') }}
+        fixture: ${{ fromJSON(contains(github.event.head_commit.message, '[sim-only]') && '["simulated"]' || contains(github.event.head_commit.message, '[all-fixtures]') && '["populated","empty","free","simulated"]' || contains(github.event.head_commit.message, '[local-gates]') && '["free","simulated"]' || '["populated","empty"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

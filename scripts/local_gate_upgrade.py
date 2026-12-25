@@ -76,8 +76,13 @@ def custom(name):
     x, y, right, bottom = map(int, re.findall(r"\d+", sliders[0].get("bounds")))
     tap((x + (right-x)//6, (y+bottom)//2))
     find("custom low red", r"Red [1-5]\d")
+    label, = [n.get("text") for n in ET.parse(OUT / "latest.xml").iter("node")
+              if re.fullmatch(r"Red [1-5]\d", n.get("text", ""))]
+    red = int(label.split()[1])
+    print("Selected red", name, red)
     tap(find("Add"))
     habit(name)
+    return red
 
 
 def reset(confirm):
@@ -95,7 +100,7 @@ def test(paid):
     add("Fourth")
     add("Fifth")
     if paid:
-        custom("Sixth")
+        sixth_red = custom("Sixth")
     size = 6 if paid else 5
     name = "Sixth" if paid else "Fifth"
     today = date.fromisoformat(shell("date", "+%F"))
@@ -106,6 +111,7 @@ def test(paid):
     before = check("v1", original)
     assert before["version"] == 1 and len(before["rows"]) == size
     if paid:
+        assert (before["rows"][-1][3] >> 16) & 255 == sixth_red
         assert before["rows"][-1][3] != before["rows"][-2][3]
     assert [(i, day, n) for i, day, n, _ in before["entries"]] == [
         (size, str(today - timedelta(days=1)), 1), (size, str(today), 2)]
@@ -128,10 +134,13 @@ def test(paid):
     print("PASS upgrade, gate, full history, color, cancel and cold start")
     launch(360)
     if paid:
-        custom("Seventh")
+        seventh_red = custom("Seventh")
         seventh = check("seventh", original)
         assert len(seventh["rows"]) == 7 and seventh["entries"] == before["entries"]
-        assert seventh["rows"][-1][3] == before["rows"][-1][3]
+        # Different layout bounds can map the same fractional tap to different red values.
+        assert seventh["rows"][:6] == before["rows"]
+        assert (seventh["rows"][-1][3] >> 16) & 255 == seventh_red
+        assert (seventh["rows"][-1][3] & 0xff00ffff) == (before["rows"][-1][3] & 0xff00ffff)
         launch(360)
     reset(True)
     habit("Stretch")
@@ -143,9 +152,11 @@ def test(paid):
     add("NewFive")
     gate(paid, "NewFive")
     if paid:
-        custom("NewSix")
+        reset_red = custom("NewSix")
     final = check("post-reset", original)
     assert len(final["rows"]) == size
+    if paid:
+        assert (final["rows"][-1][3] >> 16) & 255 == reset_red
     print("PASS explicit disposable reset, relaunch and gate recheck", size)
 
 
