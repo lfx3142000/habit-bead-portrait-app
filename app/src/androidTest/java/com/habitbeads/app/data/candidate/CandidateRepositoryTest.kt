@@ -213,4 +213,26 @@ class CandidateRepositoryTest {
             assertTrue(runCatching { adjust(oldIds.first(), date, 1) }.isFailure)
         }
     }
+
+    @Test fun editorRejectsChangedAndArchivedTargets() = fixture {
+        session {
+            val row = state().habits.first()
+            val original = com.habitbeads.app.Habit(row.id, row.name, row.subtitle,
+                androidx.compose.ui.graphics.Color(row.colorArgb), row.target)
+            val editor = com.habitbeads.app.HabitEditorState()
+            editor.begin(original, original.color)
+            val draft = checkNotNull(editor.draft)
+            assertTrue(editor.consume(draft))
+            assertTrue(!editor.consume(draft))
+            edit(row.id, "New title", "", row.colorArgb, original)
+            val saved = state()
+            assertTrue(runCatching { edit(row.id, "Stale", "", row.colorArgb, original) }.isFailure)
+            assertTrue(runCatching { archive(row.id, original) }.isFailure)
+            assertEquals(saved, state())
+            archive(row.id)
+            val archived = state()
+            assertTrue(runCatching { edit(row.id, "Stale", "", row.colorArgb, original) }.isFailure)
+            assertEquals(archived, state())
+        }
+    }
 }

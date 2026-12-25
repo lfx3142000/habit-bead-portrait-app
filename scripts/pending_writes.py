@@ -107,7 +107,13 @@ def verify(tag, revision, changes, seed=False, order=None):
         return settings, habits, entries
 
 
+def roundtrip():
+    rotate("1", "land")
+    rotate("0", "port")
+
+
 def exercise():
+    from signed_upgrade import dump
     assert adb("emu", "avd", "name").decode().splitlines()[0].strip() == "portraitSmoke"
     assert not shell("pm", "list", "packages", PACKAGE)
     print(adb("install", "app/build/outputs/apk/debug/app-debug.apk"))
@@ -118,17 +124,52 @@ def exercise():
     tap(find("android.widget.EditText"))
     shell("input", "text", NAME)
     find(NAME)
+    tap(find("Select habit color 2"))
+    roundtrip()
+    find(NAME)
     tap(find("Add"))
     bead(0)
+    before = dump("added")
+    assert before["rows"][-1][:4] == (4, NAME, "", 0xFFC2945F - 2**32)
+    launch(360)
     note("DiscardMe")
-    screenshot("draft")
-    rotate("1", "land")
-    rotate("0", "port")
+    roundtrip()
+    find("DiscardMe")
+    tap(find("Cancel"))
     bead(0)
-    screenshot("after-rotation")
+    note("BackMe")
+    roundtrip()
+    find("BackMe")
+    shell("input", "keyevent", "KEYCODE_BACK")
+    bead(0)
+    tap(row())
+    tap(find("Delete habit"))
+    find("Delete habit?")
+    roundtrip()
+    bead(0)
+    tap(find("Options"))
+    tap(find("Erase all habits and restore defaults…"))
+    find("Erase all habits and restore defaults?")
+    roundtrip()
+    bead(0)
+    note("MemoryOnly")
+    assert dump("discarded") == before
+    launch(360)
+    bead(0)
     note("KeepMe")
+    tap(find("Select habit color 3"))
+    roundtrip()
+    find(NAME)
+    find("KeepMe")
+    screenshot("after-rotation")
     tap(find("Save"))
     find("saved subtitle", r"Habit SmokeHabit, KeepMe\..*")
+    saved_edit = dump("edited")
+    assert saved_edit["settings"][0][-1] == before["settings"][0][-1] + 1
+    assert saved_edit["rows"][:-1] == before["rows"][:-1]
+    assert saved_edit["rows"][-1][:4] == (4, NAME, "KeepMe", 0xFF6F9A8D - 2**32)
+    print("PASS draft add, cancel, back, destructive dialogs, cold discard and single edit")
+    launch(360)
     tap(find("Options"))
     tap(find("Show last 7 days"))
     tap(find("Set goal", near=find(NAME)))

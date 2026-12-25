@@ -9,6 +9,7 @@ import androidx.room.Query
 import androidx.room.Update
 import androidx.room.withTransaction
 import com.habitbeads.app.AppThemeChoice
+import com.habitbeads.app.Habit
 import com.habitbeads.app.data.HabitEntryEntity
 import com.habitbeads.app.defaultHabits
 import com.habitbeads.app.habitColorsForTheme
@@ -144,8 +145,16 @@ internal class CandidateRepository private constructor(
         return created
     }
 
-    suspend fun edit(id: Int, name: String, subtitle: String, color: Int) = mutate { settings ->
+    private suspend fun editorRow(id: Int, expected: Habit?): CandidateHabit {
         val row = active(id)
+        require(expected == null || (expected.id == id && expected.name == row.name &&
+            expected.subtitle == row.subtitle && expected.color.toArgb() == row.colorArgb &&
+            expected.target == row.target))
+        return row
+    }
+
+    suspend fun edit(id: Int, name: String, subtitle: String, color: Int, expected: Habit? = null) = mutate { settings ->
+        val row = editorRow(id, expected)
         validate(name.trim(), subtitle.trim(), color, settings, row.colorArgb)
         val next = row.copy(name = name.trim(), subtitle = subtitle.trim(), colorArgb = color)
         if (row == next) return@mutate null
@@ -170,8 +179,8 @@ internal class CandidateRepository private constructor(
         }
     }
 
-    suspend fun archive(id: Int) = mutate { settings ->
-        update(active(id).copy(isArchived = true, weeklyGoal = null))
+    suspend fun archive(id: Int, expected: Habit? = null) = mutate { settings ->
+        update(editorRow(id, expected).copy(isArchived = true, weeklyGoal = null))
         entries.clearEntriesForHabit(id)
         normalizeOrder(habits.active())
         settings

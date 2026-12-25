@@ -75,11 +75,10 @@ internal fun HabitTrackerScreen(
 ) {
     val habits = view.habits
     val counts = view.counts
-    var showAddDialog by remember { mutableStateOf(false) }
+    val editor = androidx.lifecycle.viewmodel.compose.viewModel<HabitEditorState>()
     var showOptionsDialog by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
     var showPremiumDialog by remember { mutableStateOf(false) }
-    var habitToEdit by remember { mutableStateOf<Habit?>(null) }
     var habitToDelete by remember { mutableStateOf<Habit?>(null) }
     var days by remember { mutableStateOf(recentDays()) }
     LaunchedEffect(Unit) {
@@ -139,7 +138,7 @@ internal fun HabitTrackerScreen(
                     if (!premiumUnlocked && habits.size >= FreeHabitLimit) {
                         showPremiumDialog = true
                     } else {
-                        showAddDialog = true
+                        editor.begin(null, habitColorOptions.first())
                     }
                 }
             )
@@ -147,7 +146,7 @@ internal fun HabitTrackerScreen(
             Spacer(modifier = Modifier.height(if (isLandscape) 12.dp else 18.dp))
 
             when {
-                habits.isEmpty() -> EmptyHabitState(onAddHabit = { showAddDialog = true })
+                habits.isEmpty() -> EmptyHabitState(onAddHabit = { editor.begin(null, habitColorOptions.first()) })
                 else -> PortraitTrackerCard(
                     habits = habits,
                     days = days,
@@ -156,7 +155,7 @@ internal fun HabitTrackerScreen(
                     showBeadNumbers = showBeadNumbers,
                     horizontalScrollState = horizontalScrollState,
                     verticalScrollState = verticalScrollState,
-                    onEditHabit = { habitToEdit = it },
+                    onEditHabit = { editor.begin(it, it.color) },
                     onMoveHabit = ::moveHabit,
                     onIncrement = { habit, day, _ ->
                         owner.submit { adjust(habit.id, day.dateKey, 1) }
@@ -177,53 +176,34 @@ internal fun HabitTrackerScreen(
         }
     }
 
-    if (showAddDialog) {
-        HabitEditorDialog(
-            title = "Add habit",
-            initialHabit = null,
-            colorOptions = habitColorOptions,
-            premiumUnlocked = premiumUnlocked,
-            confirmText = "Add",
-            onDismiss = { showAddDialog = false },
-            onConfirm = { name, subtitle, color ->
-                val trimmed = name.trim()
-                if (trimmed.isNotEmpty()) {
-                    owner.submit { add(trimmed, subtitle, color.toArgb()) }
-                }
-                showAddDialog = false
-            },
-            onPremiumRequested = {
-                showAddDialog = false
-                showPremiumDialog = true
-            },
-            onRequestDelete = null
-        )
-    }
-
-    habitToEdit?.let { habit ->
-        HabitEditorDialog(
-            title = "Edit habit",
-            initialHabit = habit,
-            colorOptions = habitColorOptions,
-            premiumUnlocked = premiumUnlocked,
-            confirmText = "Save",
-            onDismiss = { habitToEdit = null },
-            onConfirm = { name, subtitle, color ->
-                val trimmed = name.trim()
-                if (trimmed.isNotEmpty()) {
-                    owner.submit { edit(habit.id, trimmed, subtitle, color.toArgb()) }
-                }
-                habitToEdit = null
-            },
-            onPremiumRequested = {
-                habitToEdit = null
-                showPremiumDialog = true
-            },
-            onRequestDelete = {
-                habitToEdit = null
-                habitToDelete = habit
-            }
-        )
+    editor.draft?.let { draft ->
+        val habit = draft.original
+        if (habit != null && habit !in habits) {
+            LaunchedEffect(draft) { editor.consume(draft) }
+        } else {
+            HabitEditorDialog(
+                title = if (habit == null) "Add habit" else "Edit habit",
+                draft = draft,
+                colorOptions = habitColorOptions,
+                premiumUnlocked = premiumUnlocked,
+                confirmText = if (habit == null) "Add" else "Save",
+                onDismiss = { editor.consume(draft) },
+                onConfirm = { name, subtitle, color ->
+                    if (name.isNotBlank() && editor.consume(draft)) {
+                        owner.submit {
+                            if (habit == null) add(name.trim(), subtitle, color.toArgb())
+                            else edit(habit.id, name.trim(), subtitle, color.toArgb(), habit)
+                        }
+                    }
+                },
+                onPremiumRequested = {
+                    if (editor.consume(draft)) showPremiumDialog = true
+                },
+                onRequestDelete = if (habit == null) null else ({
+                    if (editor.consume(draft)) habitToDelete = habit
+                })
+            )
+        }
     }
 
     habitToDelete?.let { habit ->
@@ -233,7 +213,7 @@ internal fun HabitTrackerScreen(
             text = { Text("Delete ${habit.name} and its saved bead history? This cannot be undone.") },
             confirmButton = {
                 TextButton(onClick = {
-                    owner.submit { archive(habit.id) }
+                    owner.submit { archive(habit.id, habit) }
                     habitToDelete = null
                 }) { Text("Delete") }
             },
