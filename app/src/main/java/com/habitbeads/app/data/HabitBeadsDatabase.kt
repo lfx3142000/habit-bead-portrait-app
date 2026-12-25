@@ -6,7 +6,7 @@ import androidx.room.RoomDatabase
 @Database(
     entities = [HabitEntity::class, HabitEntryEntity::class],
     version = 1,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class HabitBeadsDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao

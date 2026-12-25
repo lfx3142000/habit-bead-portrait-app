@@ -9,11 +9,17 @@ val ciBuildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1000
 val portraitVersionCode = 1000 + ciBuildNumber
 val releaseKeystorePath = System.getenv("HABIT_BEADS_RELEASE_STORE_FILE")
 
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 android {
+    sourceSets.getByName("androidTest").assets.srcDir("schemas")
     namespace = "com.habitbeads.app"
     compileSdk = 35
 
     defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         applicationId = "com.habitbeads.portrait"
         minSdk = 24
         targetSdk = 35
@@ -63,6 +69,9 @@ kotlin {
 }
 
 dependencies {
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.room:room-testing:2.6.1")
     implementation("com.google.code.gson:gson:2.13.2")
     testImplementation("junit:junit:4.13.2")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
