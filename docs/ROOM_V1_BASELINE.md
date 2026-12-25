@@ -16,6 +16,21 @@ Each case opens one database created directly by Room and another created from 1
 * Empty has zero physical rows. Archived-only retains ID 81 with zero active rows. Both stay empty at the DAO boundary.
 * Each isolated preference file uses legacy keys for Grape, bead numbers, a stale goal for 999 and premium_unlocked. The sentinel is true in the empty case and false elsewhere. All preferences must compare unchanged. Entitlement must never be copied into Room or backup data.
 
-## Limits
+## Original baseline limits
 
 No schema upgrade, preference transfer, process death or UI seeding is exercised. The repository still seeds defaults on empty active results. A v1 database alone cannot distinguish deliberate emptiness from a never-initialized database. Future migration tests must retain the v1 fixtures, assert the destination lacks entitlement data, verify only valid active-ID goals migrate, and cover crash recovery and intentional emptiness separately.
+
+## Isolated v2 rehearsal
+
+[Run 51808335842](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51808335842) passed all eight API 33 tests at b31243b0f632ee0e7df1cd63107ac676a140156c. Three cover the original v1 baseline and five cover the proposed schema. The same workflow now runs both suites. [Build 56](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51808335896) passed JVM tests, assembly and lint. Its application database remains v1.
+
+Room 2.6.1 KSP generated [2.json](../app/schemas/com.habitbeads.app.data.ProposedV2Database/2.json) from [ProposedV2Database.kt](../app/src/androidTest/java/com/habitbeads/app/data/ProposedV2Database.kt) in androidTest. The checked-in file reproduces the run's V2_EXPORT output. The test schema identity is `e6fb4a9ce5be2e99b8327fbdfa1d520c`. Neither the test callback nor the migration is registered in production. The workflow checked v1 JSON against Git and compared generated production database code with the pre-export build.
+
+[ProposedMigrationTest](../app/src/androidTest/java/com/habitbeads/app/data/ProposedMigrationTest.kt) creates v1 SQLite files from the original 1.json and validates the upgrade with MigrationTestHelper against the generated v2 schema. Two subsequent opens check integrity, master identity and defaults.
+
+* ALTER TABLE adds nullable weeklyGoal. All existing values start null. Entries are untouched. Row IDs, full original columns, active ordering, duplicate names, archived records, autoincrement sequence and repeated counts are compared before and after.
+* Exactly one settings row is inserted with ID 1, Warm, bead numbers off, legacyImported false and revision 0. Initialized is true for every upgrade, including zero rows or only archives. Fresh v2 creation uses a callback and starts false. No sample seeding runs. The singleton is a fixed-key convention. The primary key alone cannot prevent another ID.
+* An injected exception after both schema changes and settings insertion leaves v1 readable with its original identity and data, neither new column nor table, and a successful retry. This covers transactional exceptions, not abrupt process death.
+* No legacy values are transferred. No entitlement field is present. The v1 preference sentinel tests run separately.
+
+Before integration, enforce the single settings key on every writer, compare production-generated schema with this proposal, and rerun on real upgrade paths. Test interruption before and after one-time preference import, stale or archived goal IDs, entitlement isolation, revision updates, fresh seeding once and deliberate emptiness through launcher and widget reloads. Do not enable replacement until those checks pass.
