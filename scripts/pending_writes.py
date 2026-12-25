@@ -118,6 +118,8 @@ def exercise():
     assert not shell("pm", "list", "packages", PACKAGE)
     print(adb("install", "app/build/outputs/apk/debug/app-debug.apk"))
     print(adb("install", "app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"))
+    shell("input", "keyevent", "KEYCODE_WAKEUP")
+    shell("wm", "dismiss-keyguard")
     launch(360)
     find("Today", r"Today, .*")
     tap(find("Add habit"))
@@ -223,4 +225,8 @@ try:
     exercise()
 except Exception:
     screenshot("failure")
+    if (OUT / "latest.xml").exists():
+        print([(n.get("package"), n.get("text"), n.get("content-desc"))
+               for n in ET.parse(OUT / "latest.xml").iter("node") if n.get("text") or n.get("content-desc")][:25])
+    print(shell("logcat", "-b", "crash", "-d")[-3000:])
     raise
