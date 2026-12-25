@@ -1,0 +1,96 @@
+Job 160320246105
+> Task :app:assembleDebug
+> Task :app:testDebugUnitTest
+> Task :app:lintDebug
+> Task :app:assembleDebugAndroidTest
+416eb0730405b6a8d76900644b9f99469f3b24261893f61a43a5eb864833fe91  55.apk
+70e27bff4b5ef4986ce0ea2c9db9febfdcad9582de84f2d1b01bb9c0bd03fc53  app/build/outputs/apk/debug/app-debug.apk
+Signer #1 certificate SHA-256 digest: f21d623809f14410a5df8b0a73b90771f060a385646d09bfcd055bc9f72496e5
+> Task :app:assembleDebug
+Barrier in DEX app/build/outputs/apk/debug/app-debug.apk False
+Barrier in DEX paused.apk True
+04b3a14a24f26ccea8bdcaa02b76e93dcc371737671866b2feb2e1ebc3df9a53  paused.apk
+Finished 21 tests on emulator-5554 - 13
+Installed 1055 uid 10176
+Found Goal 3 days [(735, 813)]
+Found Goal 5 days [(735, 682)]
+SQLite verified before 1 c1b6373cc449554e9a4f02469c2b0b10
+before {'version': 1, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798237304975, 1798237304975), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798237305138, 1798237322006), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798237305144, 1798237305144), (4, 'SmokeHabit', '', -4755873, 1, 2, 0, 1798237337203, 1798237337203), (5, 'Read', '', -4755873, 1, 3, 0, 1798237360310, 1798237360310)], 'entries': [(3, '2026-12-25', 1, 1798237366459), (4, '2026-12-24', 1, 1798237349129), (4, '2026-12-25', 2, 1798237343454)]}
+Legacy file SHA256 d87d70f55f4f1e7d89da3505a05522eb3ce29bfeb1007ff70fcd70c7ae6dbfba
+Installed 1056 uid 10176
+ROOM_DEATH_BARRIER migration true 1,0,0 0 8262 live PID 8262
+Confirmed dead migration 8262
+SQLite verified migration 1 c1b6373cc449554e9a4f02469c2b0b10
+migration {'version': 1, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798237304975, 1798237304975), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798237305138, 1798237322006), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798237305144, 1798237305144), (4, 'SmokeHabit', '', -4755873, 1, 2, 0, 1798237337203, 1798237337203), (5, 'Read', '', -4755873, 1, 3, 0, 1798237360310, 1798237360310)], 'entries': [(3, '2026-12-25', 1, 1798237366459), (4, '2026-12-24', 1, 1798237349129), (4, '2026-12-25', 2, 1798237343454)]}
+PASS durable migration unchanged preferences
+ROOM_DEATH_BARRIER gap false 1,0,0 0 8364 live PID 8364
+Confirmed dead gap 8364
+SQLite verified gap 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+gap {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798237304975, 1798237304975), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798237305138, 1798237322006), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798237305144, 1798237305144), (4, 'SmokeHabit', '', -4755873, 1, 2, 0, 1798237337203, 1798237337203), (5, 'Read', '', -4755873, 1, 3, 0, 1798237360310, 1798237360310)], 'entries': [(3, '2026-12-25', 1, 1798237366459), (4, '2026-12-24', 1, 1798237349129), (4, '2026-12-25', 2, 1798237343454)], 'goals': {1: None, 2: None, 3: None, 4: None, 5: None}, 'settings': [(1, 'Warm', 0, 1, 0, 0)]}
+PASS durable gap unchanged preferences
+ROOM_DEATH_BARRIER import true 1,1,1 2 8446 live PID 8446
+Confirmed dead import 8446
+SQLite verified import 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+import {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798237304975, 1798237304975), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798237305138, 1798237322006), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798237305144, 1798237305144), (4, 'SmokeHabit', '', -4755873, 1, 2, 0, 1798237337203, 1798237337203), (5, 'Read', '', -4755873, 1, 3, 0, 1798237360310, 1798237360310)], 'entries': [(3, '2026-12-25', 1, 1798237366459), (4, '2026-12-24', 1, 1798237349129), (4, '2026-12-25', 2, 1798237343454)], 'goals': {1: None, 2: None, 3: None, 4: None, 5: None}, 'settings': [(1, 'Warm', 0, 1, 0, 0)]}
+PASS durable import unchanged preferences
+Installed 1056 uid 10176
+Retry PID 8600
+Found Goal 3 days [(735, 813)]
+Found 2 days [(277, 836)]
+Found Goal 5 days [(735, 682)]
+Found Cancel [(454, 1407)]
+SQLite verified after 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+after {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798237304975, 1798237304975), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798237305138, 1798237322006), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798237305144, 1798237305144), (4, 'SmokeHabit', '', -4755873, 1, 2, 0, 1798237337203, 1798237337203), (5, 'Read', '', -4755873, 1, 3, 0, 1798237360310, 1798237360310)], 'entries': [(3, '2026-12-25', 1, 1798237366459), (4, '2026-12-24', 1, 1798237349129), (4, '2026-12-25', 2, 1798237343454)], 'goals': {1: None, 2: None, 3: 5, 4: 3, 5: None}, 'settings': [(1, 'Grape', 1, 1, 1, 1)]}
+SQLite verified cold 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+cold {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798237304975, 1798237304975), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798237305138, 1798237322006), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798237305144, 1798237305144), (4, 'SmokeHabit', '', -4755873, 1, 2, 0, 1798237337203, 1798237337203), (5, 'Read', '', -4755873, 1, 3, 0, 1798237360310, 1798237360310)], 'entries': [(3, '2026-12-25', 1, 1798237366459), (4, '2026-12-24', 1, 1798237349129), (4, '2026-12-25', 2, 1798237343454)], 'goals': {1: None, 2: None, 3: 5, 4: 3, 5: None}, 'settings': [(1, 'Grape', 1, 1, 1, 1)]}
+PASS signed upgrade and cold persistence populated
+Found Goal 3 days [(735, 813)]
+SQLite verified edits 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+Order after drag [1, 4, 3, 5]
+SQLite verified archived 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+SQLite verified reset 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+SQLite verified reset-cold 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+PASS editing, goal removal, archive, reset and unchanged legacy file
+
+Job 160320246465
+> Task :app:assembleDebug
+> Task :app:testDebugUnitTest
+> Task :app:lintDebug
+> Task :app:assembleDebugAndroidTest
+416eb0730405b6a8d76900644b9f99469f3b24261893f61a43a5eb864833fe91  55.apk
+70e27bff4b5ef4986ce0ea2c9db9febfdcad9582de84f2d1b01bb9c0bd03fc53  app/build/outputs/apk/debug/app-debug.apk
+Signer #1 certificate SHA-256 digest: f21d623809f14410a5df8b0a73b90771f060a385646d09bfcd055bc9f72496e5
+> Task :app:assembleDebug
+Barrier in DEX app/build/outputs/apk/debug/app-debug.apk False
+Barrier in DEX paused.apk True
+04b3a14a24f26ccea8bdcaa02b76e93dcc371737671866b2feb2e1ebc3df9a53  paused.apk
+Installed 1055 uid 10174
+Found No habits yet [(540, 1223)]
+SQLite verified before 1 c1b6373cc449554e9a4f02469c2b0b10
+before {'version': 1, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 1, 1798237289132, 1798237326418), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798237289150, 1798237305723), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 1, 1798237289190, 1798237316524)], 'entries': []}
+Legacy file SHA256 3325d2a819fdd8062c2cdc48a09b995c9b012915bcdf88b1cf9742a7f057c793
+Installed 1056 uid 10174
+ROOM_DEATH_BARRIER migration true 1,0,0 0 6519 live PID 6519
+Confirmed dead migration 6519
+SQLite verified migration 1 c1b6373cc449554e9a4f02469c2b0b10
+migration {'version': 1, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 1, 1798237289132, 1798237326418), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798237289150, 1798237305723), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 1, 1798237289190, 1798237316524)], 'entries': []}
+PASS durable migration unchanged preferences
+ROOM_DEATH_BARRIER gap false 1,0,0 0 6650 live PID 6650
+Confirmed dead gap 6650
+SQLite verified gap 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+gap {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 1, 1798237289132, 1798237326418), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798237289150, 1798237305723), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 1, 1798237289190, 1798237316524)], 'entries': [], 'goals': {1: None, 2: None, 3: None}, 'settings': [(1, 'Warm', 0, 1, 0, 0)]}
+PASS durable gap unchanged preferences
+ROOM_DEATH_BARRIER import true 1,1,1 0 6751 live PID 6751
+Confirmed dead import 6751
+SQLite verified import 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+import {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 1, 1798237289132, 1798237326418), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798237289150, 1798237305723), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 1, 1798237289190, 1798237316524)], 'entries': [], 'goals': {1: None, 2: None, 3: None}, 'settings': [(1, 'Warm', 0, 1, 0, 0)]}
+PASS durable import unchanged preferences
+Installed 1056 uid 10174
+Retry PID 6918
+Found No habits yet [(540, 1223)]
+SQLite verified after 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+after {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 1, 1798237289132, 1798237326418), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798237289150, 1798237305723), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 1, 1798237289190, 1798237316524)], 'entries': [], 'goals': {1: None, 2: None, 3: None}, 'settings': [(1, 'Warm', 0, 1, 1, 1)]}
+Found No habits yet [(540, 1200)]
+SQLite verified cold 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+cold {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 1, 1798237289132, 1798237326418), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798237289150, 1798237305723), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 1, 1798237289190, 1798237316524)], 'entries': [], 'goals': {1: None, 2: None, 3: None}, 'settings': [(1, 'Warm', 0, 1, 1, 1)]}
+PASS signed upgrade and cold persistence archived-only

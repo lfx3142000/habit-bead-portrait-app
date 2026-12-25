@@ -1,3 +1,32 @@
+# Milestone 6 — interruption recovery
+
+Candidate only. Do not merge or distribute. Physical Android remains unverified.
+
+[Run 51856176706](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51856176706) at [b6ae0ce](https://github.com/lfx3142000/habit-bead-portrait-app/commit/b6ae0ce5ac7b333ce835df2336daca6b1bc25cdd) passed assembly, JVM tests, lint, schema comparison, 21 instrumentation tests and both API 33 launcher scenarios. [Permanent filtered logs](room-death.log) and temporary evidence for [populated](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51856176706/artifacts/17876176780) and [archived-only](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51856176706/artifacts/17876367110) profiles.
+
+## Method
+
+The [workflow](../.github/workflows/signed-upgrade.yml) requires both `[candidate-upgrade]` and `[death-probe]` push markers for these pauses. It starts from the verified original signed build 55 and upgrades without uninstalling or clearing. The [probe script](../scripts/ci_room_probe.py) patches only a temporary git archive. The ordinary candidate debug APK matched the prior run byte for byte. DEX scanning found the marker only in the temporary APK. No app source changed. No APK was uploaded. Release builds were not run.
+
+For each fixture, [the driver](../scripts/signed_upgrade.py) starts the launcher, checks a receipt from the blocked database thread against the live PID, then force-stops the package and confirms process absence. Receipt fields are phase, transaction status, initialized/imported/revision, non-null goal count and PID. Host SQLite independently reads copies of the stopped database and WAL, checks integrity, schema identity, columns, rows and entries. Preferences are compared byte for byte.
+
+| Stop point | Populated PID | Archived-only PID | Durable state after death |
+|---|---:|---:|---|
+| After schema SQL and settings insert, inside migration | 8262 | 6519 | v1, original identity, no added column or settings table |
+| Room onOpen following schema commit, outside transaction | 8364 | 6650 | v2, initialized, import pending, revision 0 |
+| Inside import after marker and goals written | 8446 | 6751 | v2, pending, revision 0, no committed goals |
+| Ordinary candidate retry after same-version replacement | 8600 | 6918 | v2, imported once, revision 1, unchanged on cold restart |
+
+The populated import receipt saw two goals and revision 1 inside the interrupted transaction. Both vanished on rollback. Both returned on retry. Independent log comparison found identical ordered original columns and dated history in all six snapshots per fixture, identical gap and post-import-kill snapshots, and identical successful and cold snapshots. Duplicate Read rows remained distinct, weekly goals were 5 and 3 on IDs 3 and 4, and Dusk and bead numbers survived. The archived-only profile stayed empty. Cancel, edit, decrement, drag, archive and explicit disposable reset checks passed again.
+
+## Remaining gates
+
+These are process kills, not power loss. The final retry used the ordinary signed debug APK over the temporary build at the same version code. No paid entitlement was provisioned. Rapid pending writes, rotation mid-edit, large-history performance, paid entitlement continuity and physical-device behavior are still open.
+
+---
+
+## Earlier signed upgrade evidence
+
 # Milestone 6 — signed in-place upgrade
 
 **Candidate only. No merge or distribution. Physical Android unverified.**
@@ -20,7 +49,7 @@ The [script](../scripts/signed_upgrade.py) requires a new portraitSmoke emulator
 
 ## Remaining gates
 
-No kill was observed inside a transaction or between v2 schema commit and preference import. Exception rollback and marker idempotence have separate instrumentation coverage. Rapid pending writes, rotation mid-edit, physical-device behavior, large-history performance and paid entitlement continuity on a real upgrade remain unverified. Keep the branch isolated. No change to the owner's installed build or main.
+The original run did not cover transaction kills. See the later interruption results above. Exception rollback and marker idempotence have separate instrumentation coverage. Rapid pending writes, rotation mid-edit, physical-device behavior, large-history performance and paid entitlement continuity on a real upgrade remain unverified. Keep the branch isolated. No change to the owner's installed build or main.
 
 ---
 
