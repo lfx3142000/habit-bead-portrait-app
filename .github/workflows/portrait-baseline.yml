@@ -38,8 +38,12 @@ jobs:
           test -n "$impl"
           sha256sum "$RUNNER_TEMP/before/$impl" "$impl" | tee evidence/generated.txt
           cmp "$RUNNER_TEMP/before/$impl" "$impl"
+          git diff --exit-code -- "$schema"
+          gradle :app:kspDebugAndroidTestKotlin --no-daemon
+          cp app/schemas/com.habitbeads.app.data.ProposedV2Database/2.json evidence/2.json
+          python3 -c 'import json; print("V2_EXPORT", json.dumps(open("evidence/2.json").read()))'
           gradle :app:assembleDebugAndroidTest --no-daemon
-      - name: Exercise isolated v1 databases on API 33
+      - name: Exercise v1 and isolated proposed migration on API 33
         run: |
           test -c /dev/kvm
           sudo chmod 0666 /dev/kvm
