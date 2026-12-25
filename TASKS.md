@@ -10,10 +10,10 @@ The portrait app builds on `main` through GitHub Actions. Debug builds run unit 
 
 ## Palette readability check
 
-Build 43 showed a narrow outline instead of the Dusk label in Options. Palette buttons now wrap to fit the dialog.
+Build 43 showed a narrow outline instead of the Dusk label in Options. Palette buttons now wrap to fit the dialog. [Verified on API 33 at 360 dp with 100% and 130% font scales](docs/PORTRAIT_SMOKE.md).
 
-- [ ] On a narrow portrait screen, open Options at default and enlarged font sizes. Verify Linen, Mist, Sage and Dusk each have a readable label and independent tap area.
-- [ ] Select Dusk, reopen Options and check the selection. Expand Show last 7 days and scroll to confirm all palette choices and Done remain accessible. Restore the original palette.
+- [x] On a narrow portrait screen, open Options at default and enlarged font sizes. Verify Linen, Mist, Sage and Dusk each have a readable label and independent tap area.
+- [x] Select Dusk, reopen Options and check the selection. Expand Show last 7 days and scroll to confirm all palette choices and Done remain accessible. Restore the original palette.
 
 ## Rolling seven-day progress
 
