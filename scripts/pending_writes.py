@@ -199,9 +199,12 @@ def exercise():
     shell("input", "swipe", x, y, x, y, "850")
     bead(8)
     x, y = row()
-    shell("input", "draganddrop", str(x), str(y), str(x), str(y-75), "550")
+    shell("input", "draganddrop", str(x), str(y), str(x), str(y-105), "1500")
     time.sleep(2)
     bead(8)
+    moved = row()[1]
+    print("Row movement", y, moved)
+    assert moved < y, "Drag did not move the synthetic habit"
     screenshot("after-drag")
     frames = shell("dumpsys", "gfxinfo", PACKAGE)
     (OUT / "frames.txt").write_text(frames)

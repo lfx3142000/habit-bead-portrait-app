@@ -62,7 +62,7 @@ jobs:
           set -o pipefail
           export GITHUB_RUN_NUMBER=56
           gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=com.habitbeads.app.PendingTapTest --no-daemon 2>&1 | tee evidence/results.txt
-          sha256sum app/build/outputs/apk/debug/app-debug.apk | tee evidence/candidate-sha256.txt
+          echo "e30ac2d5e9dabc5ec2d08f83413785bf623d2df622fda72390c0ab137d7e82e1  app/build/outputs/apk/debug/app-debug.apk" | sha256sum -c -
           python3 -u scripts/pending_writes.py 2>&1 | tee evidence/launcher.txt
       - uses: actions/upload-artifact@v4
         if: always()
