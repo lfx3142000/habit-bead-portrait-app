@@ -140,8 +140,11 @@ def exercise():
     toggle(True)
     tap(find("Done"))
     bead(0)
+    first = bead(0)
+    second = find("Read today", rf"Read on {ui.today}: 0 beads\..*")
     verify("seed", 7, [], seed=True)
     result = subprocess.check_output(["adb", "-s", "emulator-5554", "shell", "am", "instrument", "-w",
+            "-e", "first", "%d,%d" % first, "-e", "second", "%d,%d" % second,
             "-e", "fixture", "disposable-20k", "-e", "class", "com.habitbeads.app.PendingTapTest",
             PACKAGE + ".test/androidx.test.runner.AndroidJUnitRunner"], timeout=180, text=True)
     print(result)

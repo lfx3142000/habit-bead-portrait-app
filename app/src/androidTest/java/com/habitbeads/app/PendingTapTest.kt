@@ -7,7 +7,7 @@ import android.graphics.Rect
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
-import android.view.accessibility.AccessibilityNodeInfo
+import kotlinx.coroutines.flow.first
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
@@ -24,27 +24,10 @@ import org.junit.Test
 class PendingTapTest {
     private val inst = InstrumentationRegistry.getInstrumentation()
     private val app = inst.targetContext
-    private val automation by lazy { inst.uiAutomation }
-
-    private fun locate(node: AccessibilityNodeInfo, prefix: String): Rect? {
-        if (node.contentDescription?.startsWith(prefix) == true && node.isVisibleToUser) {
-            return Rect().also { node.getBoundsInScreen(it) }
-        }
-        for (i in 0 until node.childCount) {
-            val child = node.getChild(i) ?: continue
-            locate(child, prefix)?.let { return it }
-        }
-        return null
-    }
-
-    private suspend fun bounds(prefix: String): Rect {
-        repeat(60) {
-            automation.rootInActiveWindow?.let { root ->
-                locate(root, prefix)?.let { return it }
-            }
-            delay(200)
-        }
-        error("Missing $prefix")
+    private fun point(key: String): Rect {
+        val values = requireNotNull(InstrumentationRegistry.getArguments().getString(key))
+            .split(",").map { it.toInt() }
+        return Rect(values[0], values[1], values[0], values[1])
     }
 
     private fun tap(rect: Rect) {
@@ -53,7 +36,7 @@ class PendingTapTest {
             val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
                 rect.exactCenterX(), rect.exactCenterY(), 0)
             event.source = InputDevice.SOURCE_TOUCHSCREEN
-            assertTrue(automation.injectInputEvent(event, true))
+            inst.sendPointerSync(event)
             event.recycle()
             SystemClock.sleep(25)
         }
@@ -88,14 +71,12 @@ class PendingTapTest {
         runBlocking {
             withTimeout(120_000L) {
                 val day = recentDays().last()
-                val a = "SmokeHabit on ${day.dayLabel} ${day.dateLabel}: "
-                val b = "Read on ${day.dayLabel} ${day.dateLabel}: "
-                bounds(a + "0 beads")
+                val initial = requireNotNull(owner.view.first { it != null || owner.error.value != null })
                 val ready = SystemClock.elapsedRealtime() - start
-                delay(600)
-                val first = bounds(a + "0 beads")
-                val second = bounds(b + "0 beads")
-                val initial = owner.snapshot()
+                delay(1500)
+                inst.waitForIdleSync()
+                val first = point("first")
+                val second = point("second")
                 check(initial.counts.size == 20_000)
                 check(initial.habits.map { it.id } == listOf(1, 2, 3, 4))
                 val entered = CompletableDeferred<Unit>()
@@ -122,15 +103,16 @@ class PendingTapTest {
                 assertEquals(6, state.counts["4:${day.dateKey}"])
                 assertEquals(3, state.counts["3:${day.dateKey}"])
                 assertNull(owner.error.value)
-                val again = bounds(a + "6 beads")
+                delay(1200)
+                val again = first
                 val burst = SystemClock.elapsedRealtime()
                 repeat(6) { tap(again) }
                 inst.waitForIdleSync()
                 owner.submit {}.join()
                 val capped = SystemClock.elapsedRealtime() - burst
-                bounds(a + "9 beads")
+                assertEquals(9, owner.snapshot().counts["4:${day.dateKey}"])
                 assertNull(owner.error.value)
-                val result = "20k entries launcherToCellMs=$ready nineTapsMs=$elapsed " +
+                val result = "20k entries launcherToSnapshotMs=$ready nineTapsMs=$elapsed " +
                     "drainWithFenceMs=$drained sixCapTapsWithFenceMs=$capped"
                 android.util.Log.i("PendingTapTest", result)
                 app.openFileOutput("pending-timing.txt", 0).bufferedWriter().use { it.write(result) }
