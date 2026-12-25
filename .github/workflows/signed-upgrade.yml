@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fixture: ${{ fromJSON(contains(github.event.head_commit.message, '[local-gates]') && '["free","simulated"]' || '["populated","empty"]') }}
+        fixture: ${{ fromJSON(contains(github.event.head_commit.message, '[all-fixtures]') && '["populated","empty","free","simulated"]' || contains(github.event.head_commit.message, '[local-gates]') && '["free","simulated"]' || '["populated","empty"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -101,8 +101,10 @@ jobs:
           if [[ "${{ matrix.fixture }}" == populated || "${{ matrix.fixture }}" == simulated ]]; then
             GITHUB_RUN_NUMBER=56 gradle :app:connectedDebugAndroidTest --no-daemon 2>&1 | tee evidence/results.txt
           fi
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          echo "e30ac2d5e9dabc5ec2d08f83413785bf623d2df622fda72390c0ab137d7e82e1  app/build/outputs/apk/debug/app-debug.apk" | sha256sum -c -
           if [[ "${{ matrix.fixture }}" == free || "${{ matrix.fixture }}" == simulated ]]; then
-            echo "70e27bff4b5ef4986ce0ea2c9db9febfdcad9582de84f2d1b01bb9c0bd03fc53  app/build/outputs/apk/debug/app-debug.apk" | sha256sum -c -
             python3 -u scripts/local_gate_upgrade.py ${{ matrix.fixture }} 2>&1 | tee evidence/launcher.txt
             exit 0
           fi
