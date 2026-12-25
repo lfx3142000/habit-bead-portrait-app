@@ -1,5 +1,6 @@
 """Only for the new disposable CI AVD. Never target an installed app."""
 import json
+import hashlib
 import sys
 from datetime import date, timedelta
 import re
@@ -57,6 +58,13 @@ def dump(tag):
         if version == 2:
             result["goals"] = dict(con.execute("SELECT id,weeklyGoal FROM habits"))
             result["settings"] = con.execute("SELECT * FROM tracker_settings").fetchall()
+        master = con.execute("SELECT identity_hash FROM room_master_table WHERE id=42").fetchone()[0]
+        expected = {1: "c1b6373cc449554e9a4f02469c2b0b10", 2: "e6fb4a9ce5be2e99b8327fbdfa1d520c"}
+        assert master == expected[version]
+        columns = {row[1] for row in con.execute("PRAGMA table_info(habits)")}
+        assert ("weeklyGoal" in columns) == (version == 2)
+        assert bool(con.execute("PRAGMA table_info(tracker_settings)").fetchall()) == (version == 2)
+        print("SQLite verified", tag, version, master)
         con.close()
     print(tag, result)
     (OUT / (tag + ".json")).write_text(json.dumps(result))
@@ -120,7 +128,65 @@ def interrupt():
     return pid
 
 
-def test(empty):
+def legacy_bytes():
+    base = shell("run-as", PACKAGE, "ls").splitlines()
+    if "shared_prefs" not in base:
+        return None
+    files = shell("run-as", PACKAGE, "ls", "shared_prefs").splitlines()
+    if "habit_beads_preferences.xml" not in files:
+        return None
+    return prefs()
+
+
+def kill_at(phase, empty):
+    arm = "databases/arm-" + phase
+    reached = "databases/reached-" + phase
+    shell("run-as", PACKAGE, "touch", arm)
+    shell("am", "start", "-a", "android.intent.action.MAIN", "-c",
+          "android.intent.category.LAUNCHER", "-n", PACKAGE + "/com.habitbeads.app.MainActivity")
+    for _ in range(100):
+        if "reached-" + phase in shell("run-as", PACKAGE, "ls", "databases").splitlines():
+            break
+        time.sleep(.3)
+    else:
+        print(shell("logcat", "-d", "-t", "60", "AndroidRuntime:E", "*:S"))
+        raise AssertionError("Did not reach " + phase)
+    receipt = shell("run-as", PACKAGE, "cat", reached)
+    pid = shell("pidof", PACKAGE)
+    print(receipt, "live PID", pid)
+    tx = "false" if phase == "gap" else "true"
+    settings = "1,1,1" if phase == "import" else "1,0,0"
+    goals = 2 if phase == "import" and not empty else 0
+    assert pid.isdigit() and receipt == f"ROOM_DEATH_BARRIER {phase} {tx} {settings} {goals} {pid}"
+    stop()
+    assert not shell(f"pidof {PACKAGE} || true")
+    print("Confirmed dead", phase, pid)
+    shell("run-as", PACKAGE, "rm", arm)
+    return pid
+
+
+def crash_sequence(uid, old, empty, original):
+    assert installed(1056) == uid
+    seen = set()
+    for phase in ("migration", "gap", "import"):
+        pid = kill_at(phase, empty)
+        assert pid not in seen
+        seen.add(pid)
+        observed = dump(phase)
+        assert legacy_bytes() == original
+        if phase == "migration":
+            assert observed == old
+        else:
+            assert observed == dict(old, version=2, settings=[(1, "Warm", 0, 1, 0, 0)],
+                                    goals={row[0]: None for row in old["rows"]})
+        print("PASS durable", phase, "unchanged preferences")
+    # Same app/version/signature without test barriers. No uninstall or clear.
+    print("Production-path retry", adb("install", "-r", "app/build/outputs/apk/debug/app-debug.apk"))
+    assert installed(1056) == uid
+    return pid
+
+
+def test(empty, death=False):
     assert adb("emu", "avd", "name").decode().splitlines()[0].strip() == "portraitSmoke"
     assert not shell("pm", "list", "packages", PACKAGE)
     print(adb("install", "55.apk"))
@@ -166,12 +232,19 @@ def test(empty):
         assert sum(row[1] == "Read" for row in old["rows"]) == 2
         assert [(h, d, n) for h, d, n, _ in old["entries"]] == [
             (3, str(today), 1), (4, str(today - timedelta(days=1)), 1), (4, str(today), 2)]
-    print("In-place", adb("install", "-r", "app/build/outputs/apk/debug/app-debug.apk"))
-    assert installed(1056) == uid
-    pid = interrupt()
-    partial = dump("interrupted")
-    assert partial["rows"] == old["rows"] and partial["entries"] == old["entries"]
+    original = legacy_bytes()
+    print("Legacy file SHA256", hashlib.sha256(original).hexdigest() if original else "absent")
+    if death:
+        print("In-place", adb("install", "-r", "paused.apk"))
+        pid = crash_sequence(uid, old, empty, original)
+    else:
+        print("In-place", adb("install", "-r", "app/build/outputs/apk/debug/app-debug.apk"))
+        assert installed(1056) == uid
+        pid = interrupt()
+        partial = dump("interrupted")
+        assert partial["rows"] == old["rows"] and partial["entries"] == old["entries"]
     launch(360)
+    print("Retry PID", shell("pidof", PACKAGE))
     assert shell("pidof", PACKAGE) != pid
     if empty:
         find("No habits yet")
@@ -203,6 +276,7 @@ def test(empty):
         bead(2)
     screenshot("cold")
     assert dump("cold") == after
+    assert legacy_bytes() == original
     print("PASS signed upgrade and cold persistence", "archived-only" if empty else "populated")
     if empty:
         return
@@ -256,7 +330,7 @@ def test(empty):
 
 
 try:
-    test(sys.argv[1] == "empty")
+    test(sys.argv[1] == "empty", "--death" in sys.argv)
 except Exception:
     screenshot("failure")
     raise

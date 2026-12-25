@@ -58,6 +58,21 @@ jobs:
           cat 55.apk.cert
           git grep -nE 'DatabaseProvider|HabitRepository|\.getSharedPreferences\(|\.edit\(' -- app/src/main/java > evidence/consumers.txt
           ! grep -E '<receiver|<service|activity-alias' app/src/main/AndroidManifest.xml
+      - name: Build crash probes in a separate temporary checkout
+        if: contains(github.event.head_commit.message, '[death-probe]')
+        run: |
+          export GITHUB_RUN_NUMBER=56
+          probe="$RUNNER_TEMP/pause-copy"
+          mkdir "$probe"
+          git archive HEAD | tar -x -C "$probe"
+          python3 scripts/ci_room_probe.py
+          gradle -p "$probe" :app:assembleDebug --no-daemon
+          cp "$probe/app/build/outputs/apk/debug/app-debug.apk" paused.apk
+          python3 scripts/ci_room_probe.py app/build/outputs/apk/debug/app-debug.apk paused.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs paused.apk | grep 'certificate SHA-256 digest:' > paused.cert
+          cmp 55.apk.cert paused.cert
+          sha256sum paused.apk | tee -a evidence/apks.txt
+          git diff --exit-code -- app/src
       - name: Exercise synthetic legacy import on API 33
         run: |
           test -c /dev/kvm
@@ -86,7 +101,9 @@ jobs:
           if [ "${{ matrix.fixture }}" = populated ]; then
             GITHUB_RUN_NUMBER=56 gradle :app:connectedDebugAndroidTest --no-daemon 2>&1 | tee evidence/results.txt
           fi
-          python3 -u scripts/signed_upgrade.py ${{ matrix.fixture }} 2>&1 | tee evidence/launcher.txt
+          args=()
+          if test -f paused.apk; then args+=(--death); fi
+          python3 -u scripts/signed_upgrade.py ${{ matrix.fixture }} "${args[@]}" 2>&1 | tee evidence/launcher.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
