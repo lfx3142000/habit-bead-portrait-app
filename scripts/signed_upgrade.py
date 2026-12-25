@@ -112,9 +112,10 @@ def interrupt():
     # Stop the candidate once its process exists. Inspect the actual durable phase.
     shell("am", "start", "-a", "android.intent.action.MAIN", "-c",
           "android.intent.category.LAUNCHER", "-n", PACKAGE + "/com.habitbeads.app.MainActivity")
-    pid = shell("pidof", PACKAGE)
+    pid = shell(f"for n in $(seq 1 100); do pidof {PACKAGE} && break; sleep .05; done")
     assert pid.isdigit()
     stop()
+    assert not shell(f"pidof {PACKAGE} || true")
     print("Stopped startup PID", pid)
     return pid
 
@@ -225,7 +226,7 @@ def test(empty):
     tap(find("Save"))
     edited = NAME + "Edited"
     x, y = habit(edited)
-    shell("input", "draganddrop", str(x), str(y), str(x), str(y-100), "550")
+    shell("input", "draganddrop", str(x), str(y), str(x), str(y-75), "550")
     time.sleep(1)
     changed = dump("edits")
     assert changed["goals"][4] is None
