@@ -1,4 +1,21 @@
-# Candidate only — Room v2 import
+# Candidate launcher checkpoint — do not merge or distribute
+
+[Run 51811602558](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51811602558) tested a5ff8c4686a5a4e1e9a94cb5507f9fcdd6e7ae4c. Debug assembly, JVM tests, lint, pinned schema comparisons, 21 API 33 instrumentation tests and both [launcher scenarios](../scripts/candidate_ui.py) passed. [Evidence 17858976364](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51811602558/artifacts/17858976364) contains test logs, XML, screenshots and the schema. No APK was uploaded.
+
+## Current consumer inventory
+
+* MainActivity → HabitBeadsApp in AppTheme.kt → HabitTrackerScreen, Options and WeeklyGoalRow. The candidate DatabaseProvider holds one process owner and one deferred repository open with application context. The owner serializes accepted commands and publishes committed Room snapshots. Activity recreation does not own writes. A failed open does not fall back to v1.
+* The tracker sends add, edit, move, archive, relative bead adjustments, goal, display and explicit reset commands. The UI reads persisted theme, number toggle, goals and active history from a common snapshot. DateHelpers.kt still counts distinct dates. The old HabitRepository and v1 entities remain for reference and fixture coverage. No live provider opens v1. AppPreferences.kt retains the read-only entitlement getter and pure key helpers. Only the importer reads legacy restorable values.
+* AndroidManifest.xml declares only MainActivity. HabitWidgets.kt has dormant Today, SingleHabit and WeeklyStrip providers, a configuration activity and an action receiver. Their reads and relative adjustments now use the same owner. WidgetConfigStore retains separate widget-only preferences. No widgets were registered or tested on a home screen.
+
+## Observations and remaining gates
+
+At 480 dp the disposable launcher added SmokeHabit, logged two beads on one date, showed one active day, set a three-day goal, selected Dusk, enabled numbers and canceled erasure. A separate force-stop and 360 dp launch preserved both beads, the goal and display settings. SQLite settings stayed Grape/true, initialized and imported, revision 8. No legacy tracker preference file appeared. An empty v1 SQLite fixture generated from pinned 1.json then launched twice at 360 dp with zero habits and revision 1. An isolated repository test separately exercised explicit reset, stale IDs, default rows and display retention.
+
+This is not an in-place APK upgrade. Before merge, test installation over a populated signed v1 APK, process death during upgrade/import and pending writes, rotation during edits, and the complete UI edit, reorder, archive, decrement and goal-clearing flows. Verify entitlement continuity, error recovery and performance with larger histories. The current owner reloads a full snapshot per command. Keep the candidate off owner devices.
+
+## Historical checkpoints (before UI wiring)
+
 
 Do not merge or distribute this checkpoint. [Run 51809392846](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51809392846) at 66907784beab33814768e68a2901ebc13fc591d8 passed debug assembly, JVM tests, lint and 13 Android tests on a disposable API 33 emulator. [Test evidence](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51809392846/artifacts/17857689373) contains no installable build.
 
