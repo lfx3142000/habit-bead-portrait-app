@@ -1,0 +1,194 @@
+package com.habitbeads.app.data.candidate
+
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.SharedPreferences
+import androidx.compose.ui.graphics.toArgb
+import androidx.room.testing.MigrationTestHelper
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.habitbeads.app.AppThemeChoice
+import com.habitbeads.app.data.HabitBeadsDatabase
+import com.habitbeads.app.habitColorsForTheme
+import java.util.UUID
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class CandidateRepositoryTest {
+    private val inst = InstrumentationRegistry.getInstrumentation()
+    private val context = inst.targetContext
+    private val file = "repository-" + UUID.randomUUID()
+    private val prefs = context.getSharedPreferences(file, 0)
+    private val isolated = object : ContextWrapper(context) {
+        override fun getSharedPreferences(name: String, mode: Int): SharedPreferences {
+            check(name == "habit_beads_preferences")
+            return prefs
+        }
+    }
+    private val date = "2024-02-29"
+    private val color = habitColorsForTheme(AppThemeChoice.Warm).first().toArgb()
+    @get:Rule val helper = MigrationTestHelper(inst, HabitBeadsDatabase::class.java)
+
+    private suspend fun session(block: suspend CandidateRepository.() -> Unit) {
+        val repo = CandidateRepository.open(isolated, file, prefs)
+        try { repo.block() } finally { repo.close() }
+        assertTrue(runCatching { repo.state() }.exceptionOrNull() is IllegalStateException)
+    }
+
+    private fun fixture(block: suspend () -> Unit) = runBlocking {
+        try { block() } finally {
+            context.deleteDatabase(file)
+            context.deleteSharedPreferences(file)
+        }
+    }
+
+    @Test fun seedOnceAndKeepLastDeletion() = fixture {
+        var ids = emptyList<Int>()
+        session {
+            val initial = state()
+            ids = initial.habits.map { it.id }
+            assertEquals(3, ids.size)
+            assertEquals(TrackerSettings(1, "Warm", false, true, true, 2L), initial.settings)
+        }
+        session {
+            assertEquals(ids, state().habits.map { it.id })
+            ids.forEach { archive(it) }
+        }
+        session {
+            assertTrue(state().habits.isEmpty())
+            assertEquals(5L, state().settings.revision)
+            val added = add("New", "", color)
+            assertFalse(added in ids)
+            assertTrue(runCatching { setGoal(ids.first(), 3) }.isFailure)
+            assertEquals(6L, state().settings.revision)
+        }
+    }
+
+    private suspend fun migrated(archived: Boolean) {
+        helper.createDatabase(file, 1).use {
+            if (archived) it.execSQL("INSERT INTO habits VALUES(71,'Old','',-1,1,0,1,1,1)")
+        }
+        repeat(2) {
+            session {
+                assertTrue(state().habits.isEmpty())
+                assertEquals(TrackerSettings(1, "Warm", false, true, true, 1L), state().settings)
+            }
+        }
+    }
+
+    @Test fun migratedEmpty() = fixture { migrated(false) }
+    @Test fun migratedArchivedOnly() = fixture { migrated(true) }
+
+    @Test fun editReorderAndArchivePreserveOtherRows() = fixture {
+        helper.createDatabase(file, 1).use {
+            it.execSQL("""INSERT INTO habits VALUES
+                (7,'Same','B',-1,1,1,0,1,1),(41,'Same','A',-1,1,0,0,1,1)""")
+            it.execSQL("INSERT INTO habit_entries VALUES(41,'2024-02-29',8,1)")
+        }
+        assertTrue(prefs.edit().putInt("weekly_goal_41", 2).putInt("weekly_goal_7", 5).commit())
+        val original = prefs.all.toMap()
+        session {
+            assertEquals(listOf(41, 7), state().habits.map { it.id })
+            edit(41, " Edited ", " note ", -1)
+            adjust(41, date, 1)
+            adjust(7, date, 1)
+            setGoal(7, 6)
+            reorder(listOf(7, 41))
+            theme(AppThemeChoice.Grape)
+            numbers(true)
+            val saved = state()
+            assertEquals(8L, saved.settings.revision)
+            assertEquals(listOf(6, 2), saved.habits.map { it.weeklyGoal })
+            assertEquals(listOf(1, 9), saved.entries.map { it.count })
+            assertFalse(reorder(listOf(7, 41)))
+            assertFalse(setGoal(7, 6))
+            assertFalse(edit(41, "Edited", "note", -1))
+            assertFalse(theme(AppThemeChoice.Grape))
+            assertFalse(numbers(true))
+            assertTrue(runCatching { reorder(listOf(7, 7)) }.isFailure)
+            assertTrue(runCatching { setGoal(7, 8) }.isFailure)
+            assertTrue(runCatching { adjust(7, "2023-02-29", 1) }.isFailure)
+            assertTrue(runCatching { adjust(999, date, 1) }.isFailure)
+            assertEquals(saved, state())
+        }
+        session {
+            assertEquals(TrackerSettings(1, "Grape", true, true, true, 8L), state().settings)
+            assertEquals(listOf("Same", "Edited"), state().habits.map { it.name })
+            archive(7)
+            assertTrue(runCatching { adjust(7, date, 1) }.isFailure)
+            assertEquals(2, state().habits.single().weeklyGoal)
+            assertEquals(9, state().entries.single().count)
+            setGoal(41, null)
+            assertNull(state().habits.single().weeklyGoal)
+            assertEquals(10L, state().settings.revision)
+        }
+        val db = openCandidate(context, file, prefs)
+        try {
+            assertNull(db.entries().getEntry(7, date))
+            db.openHelper.readableDatabase.query("SELECT weeklyGoal FROM habits WHERE id=7 AND isArchived=1").use {
+                assertTrue(it.moveToFirst())
+                assertTrue(it.isNull(0))
+            }
+        } finally { db.close() }
+        assertEquals(original, prefs.all)
+    }
+
+    @Test fun concurrentTapsAndDeletionAtZero() = fixture {
+        session {
+            val id = state().habits.first().id
+            for (delta in listOf(1, -1)) {
+                val changes = coroutineScope {
+                    List(24) { async { adjust(id, date, delta) } }.awaitAll()
+                }
+                assertEquals(9, changes.count { it })
+                if (delta == 1) assertEquals(9, state().entries.single().count)
+            }
+            assertEquals(20L, state().settings.revision)
+        }
+        val db = openCandidate(context, file, prefs)
+        try { assertTrue(db.entries().getAllEntries().isEmpty()) } finally { db.close() }
+    }
+
+    @Test fun freeGateSerializedAndReadOnly() = fixture {
+        assertTrue(prefs.edit().putBoolean("premium_unlocked", false).commit())
+        session {
+            assertTrue(runCatching { add("Custom", "", 123) }.isFailure)
+            val results = coroutineScope {
+                List(5) { async { runCatching { add("Same", "", color) } } }.awaitAll()
+            }
+            assertEquals(2, results.count { it.isSuccess })
+            assertEquals(5, state().habits.size)
+            assertEquals(4L, state().settings.revision)
+        }
+        assertEquals(mapOf("premium_unlocked" to false), prefs.all)
+    }
+
+    @Test fun revisionFailureRollsBackArchive() = fixture {
+        lateinit var before: CandidateState
+        session {
+            val id = state().habits.first().id
+            adjust(id, date, 1)
+            setGoal(id, 4)
+            before = state()
+        }
+        val db = openCandidate(context, file, prefs)
+        try {
+            db.openHelper.writableDatabase.execSQL("""CREATE TRIGGER fail_revision
+                BEFORE UPDATE OF revision ON tracker_settings
+                BEGIN SELECT RAISE(ABORT, 'test revision failure'); END""")
+        } finally { db.close() }
+        session {
+            val error = runCatching { archive(before.habits.first().id) }.exceptionOrNull()
+            assertTrue(error.toString(), error?.message?.contains("test revision failure") == true)
+            assertEquals(before, state())
+        }
+        session { assertEquals(before, state()) }
+    }
+}

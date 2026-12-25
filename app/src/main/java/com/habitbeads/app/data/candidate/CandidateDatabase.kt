@@ -62,6 +62,8 @@ interface InitializationDao {
     exportSchema = true
 )
 abstract class CandidateDatabase : RoomDatabase() {
+    abstract fun candidateDao(): CandidateDao
+    abstract fun entries(): com.habitbeads.app.data.HabitEntryDao
     abstract fun initializationDao(): InitializationDao
 }
 
@@ -118,7 +120,7 @@ internal suspend fun CandidateDatabase.importOnce(
 }
 
 // The caller must quiesce old writers before opening. Do not publish the handle until
-// import commits. Fresh databases still need first-launch seeding in a later stage.
+// import commits. CandidateRepository handles first-launch seeding before publication.
 internal suspend fun openCandidate(
     context: Context,
     name: String,
