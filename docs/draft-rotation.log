@@ -1,0 +1,45 @@
+BUILD SUCCESSFUL in 1m 12s
+BUILD SUCCESSFUL in 22s
+Finished 22 tests on emulator-5554 - 13
+BUILD SUCCESSFUL in 52s
+app/build/outputs/apk/debug/app-debug.apk: OK
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w480dp-h1011dp-normal-long-notround-nowidecg-lowdr-port-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2346x1080-v33
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w1067dp-h432dp-normal-long-notround-nowidecg-lowdr-land-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1026-v33
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w480dp-h1019dp-normal-long-notround-nowidecg-lowdr-port-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2346x1080-v33
+added {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798241328155, 1798241328155), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798241328155, 1798241328155), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798241328155, 1798241328155), (4, 'SmokeHabit', '', -4025249, 1, 3, 0, 1798241366194, 1798241366194)], 'entries': [], 'goals': {1: None, 2: None, 3: None, 4: None}, 'settings': [(1, 'Warm', 0, 1, 1, 3)]}
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w480dp-h1019dp-normal-long-notround-nowidecg-lowdr-port-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2346x1080-v33
+Found DiscardMe [(540, 1019)]
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w1067dp-h432dp-normal-long-notround-nowidecg-lowdr-land-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1026-v33
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w480dp-h1019dp-normal-long-notround-nowidecg-lowdr-port-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2346x1080-v33
+Found DiscardMe [(540, 1046)]
+Found BackMe [(540, 1019)]
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w1067dp-h432dp-normal-long-notround-nowidecg-lowdr-land-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1026-v33
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w480dp-h1019dp-normal-long-notround-nowidecg-lowdr-port-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2346x1080-v33
+Found BackMe [(540, 1046)]
+Found Delete habit? [(390, 1056)]
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w1067dp-h432dp-normal-long-notround-nowidecg-lowdr-land-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1026-v33
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w480dp-h1019dp-normal-long-notround-nowidecg-lowdr-port-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2346x1080-v33
+Found Erase all habits and restore defaults? [(540, 1011)]
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w1067dp-h432dp-normal-long-notround-nowidecg-lowdr-land-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1026-v33
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w480dp-h1019dp-normal-long-notround-nowidecg-lowdr-port-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2346x1080-v33
+Found MemoryOnly [(540, 1019)]
+discarded {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798241328155, 1798241328155), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798241328155, 1798241328155), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798241328155, 1798241328155), (4, 'SmokeHabit', '', -4025249, 1, 3, 0, 1798241366194, 1798241366194)], 'entries': [], 'goals': {1: None, 2: None, 3: None, 4: None}, 'settings': [(1, 'Warm', 0, 1, 1, 3)]}
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w480dp-h1019dp-normal-long-notround-nowidecg-lowdr-port-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2346x1080-v33
+Found KeepMe [(540, 1019)]
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w1067dp-h432dp-normal-long-notround-nowidecg-lowdr-land-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2400x1026-v33
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w480dp-h1019dp-normal-long-notround-nowidecg-lowdr-port-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2346x1080-v33
+Found KeepMe [(540, 1046)]
+edited {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798241328155, 1798241328155), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798241328155, 1798241328155), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798241328155, 1798241328155), (4, 'SmokeHabit', 'KeepMe', -9463155, 1, 3, 0, 1798241366194, 1798241487904)], 'entries': [], 'goals': {1: None, 2: None, 3: None, 4: None}, 'settings': [(1, 'Warm', 0, 1, 1, 4)]}
+PASS draft add, cancel, back, destructive dialogs, cold discard and single edit
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w480dp-h1019dp-normal-long-notround-nowidecg-lowdr-port-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2346x1080-v33
+seed [(1, 'Grape', 1, 1, 1, 7)] [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', None), (2, 'Stretch', 'Quick daily movement', None), (3, 'Read', 'At least a few pages', None), (4, 'SmokeHabit', 'KeepMe', 3)] 20000 [] d2e58803631850dbed843fc60d081f0b5ab1a28aeae647f5264a6e0877c6dc11
+OK (1 test)
+20k entries launcherToSnapshotMs=1920 nineTapsMs=1265 drainWithFenceMs=751 sixCapTapsWithFenceMs=1211
+after-bursts [(1, 'Grape', 1, 1, 1, 19)] [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', None), (2, 'Stretch', 'Quick daily movement', None), (3, 'Read', 'At least a few pages', None), (4, 'SmokeHabit', 'KeepMe', 3)] 20002 [(3, 3), (4, 9)] d2e58803631850dbed843fc60d081f0b5ab1a28aeae647f5264a6e0877c6dc11
+config: mcc310-mnc260-en-rUS-ldltr-sw480dp-w480dp-h1019dp-normal-long-notround-nowidecg-lowdr-port-notnight-360dpi-finger-keysexposed-qwerty-navhidden-nonav-2346x1080-v33
+Row movement 918 796
+['Total frames rendered: 73', 'Janky frames: 62 (84.93%)']
+after-drag [(1, 'Grape', 1, 1, 1, 21)] [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', None), (2, 'Stretch', 'Quick daily movement', None), (4, 'SmokeHabit', 'KeepMe', 3), (3, 'Read', 'At least a few pages', None)] 20002 [(3, 3), (4, 8)] d2e58803631850dbed843fc60d081f0b5ab1a28aeae647f5264a6e0877c6dc11
+config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+cold [(1, 'Grape', 1, 1, 1, 21)] [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', None), (2, 'Stretch', 'Quick daily movement', None), (4, 'SmokeHabit', 'KeepMe', 3), (3, 'Read', 'At least a few pages', None)] 20002 [(3, 3), (4, 8)] d2e58803631850dbed843fc60d081f0b5ab1a28aeae647f5264a6e0877c6dc11
+PASS pending taps, rotation, cap, decrement, reorder, notes, settings, goals and cold history
