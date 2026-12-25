@@ -38,11 +38,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -56,10 +53,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.PackageInfoCompat
-import com.habitbeads.app.data.DatabaseProvider
-import com.habitbeads.app.data.HabitRepository
+import androidx.compose.ui.graphics.toArgb
+import com.habitbeads.app.data.TrackerOwner
+import com.habitbeads.app.data.TrackerView
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 private val AddButtonBlue = Color(0xFF3F6DDB)
 private val MinLandscapeCellSize = 54.dp
@@ -67,28 +64,22 @@ private val LandscapeHabitColumnWidth = 220.dp
 private const val FreeHabitLimit = 5
 
 @Composable
-fun HabitTrackerScreen(
+internal fun HabitTrackerScreen(
+    owner: TrackerOwner,
+    view: TrackerView,
     themeChoice: AppThemeChoice,
     onThemeChoiceChange: (AppThemeChoice) -> Unit,
     showBeadNumbers: Boolean,
     onShowBeadNumbersChange: (Boolean) -> Unit,
     premiumUnlocked: Boolean
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val repository = remember(context) {
-        val database = DatabaseProvider.getDatabase(context)
-        HabitRepository(database.habitDao(), database.habitEntryDao())
-    }
-    var isLoaded by remember { mutableStateOf(false) }
-    var showAddDialog by remember { mutableStateOf(false) }
+    val habits = view.habits
+    val counts = view.counts
+    val editor = androidx.lifecycle.viewmodel.compose.viewModel<HabitEditorState>()
     var showOptionsDialog by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
     var showPremiumDialog by remember { mutableStateOf(false) }
-    var habitToEdit by remember { mutableStateOf<Habit?>(null) }
     var habitToDelete by remember { mutableStateOf<Habit?>(null) }
-    val habits = remember { mutableStateListOf<Habit>() }
-    val counts = remember { mutableStateMapOf<String, Int>() }
     var days by remember { mutableStateOf(recentDays()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -100,46 +91,20 @@ fun HabitTrackerScreen(
     val verticalScrollState = rememberScrollState()
     val habitColorOptions = remember(themeChoice) { habitColorsForTheme(themeChoice) }
 
-    suspend fun reloadFromRoom() {
-        habits.clear()
-        habits.addAll(repository.loadHabits())
-        counts.clear()
-        counts.putAll(repository.loadCounts())
-        isLoaded = true
-    }
-
-    LaunchedEffect(repository) { reloadFromRoom() }
-
     fun moveHabit(fromIndex: Int, toIndex: Int) {
         if (fromIndex !in habits.indices || toIndex !in habits.indices) return
-        val habit = habits.removeAt(fromIndex)
-        habits.add(toIndex, habit)
-        scope.launch {
-            repository.saveHabitOrder(habits.toList())
-            HabitWidgetUpdater.updateAll(context)
+        val id = habits[fromIndex].id
+        owner.submit {
+            val order = state().habits.map { it.id }.toMutableList()
+            val from = order.indexOf(id)
+            val to = from + (toIndex - fromIndex)
+            if (from >= 0 && to in order.indices) {
+                order.add(to, order.removeAt(from))
+                reorder(order)
+            }
         }
     }
 
-    fun deleteHabit(habit: Habit) {
-        habits.removeAll { it.id == habit.id }
-        val prefix = "${habit.id}:"
-        counts.keys.filter { it.startsWith(prefix) }.forEach { counts.remove(it) }
-        scope.launch {
-            repository.archiveHabit(habit.id)
-            saveWeeklyGoal(context, habit.id, null)
-            HabitWidgetUpdater.updateAll(context)
-        }
-    }
-
-    fun resetAllData() {
-        scope.launch {
-            isLoaded = false
-            repository.resetToDefaults()
-            clearWeeklyGoals(context)
-            reloadFromRoom()
-            HabitWidgetUpdater.updateAll(context)
-        }
-    }
 
     BoxWithConstraints(
         modifier = Modifier
@@ -151,8 +116,8 @@ fun HabitTrackerScreen(
         val topPadding = if (isLandscape) 18.dp else 72.dp
         val contentMaxWidth = maxWidth
 
-        LaunchedEffect(isLoaded, habits.size, isLandscape) {
-            if (isLoaded && habits.isNotEmpty() && !isLandscape) {
+        LaunchedEffect(habits.size, isLandscape) {
+            if (habits.isNotEmpty() && !isLandscape) {
                 withFrameNanos { }
                 withFrameNanos { }
                 horizontalScrollState.scrollTo(horizontalScrollState.maxValue)
@@ -173,7 +138,7 @@ fun HabitTrackerScreen(
                     if (!premiumUnlocked && habits.size >= FreeHabitLimit) {
                         showPremiumDialog = true
                     } else {
-                        showAddDialog = true
+                        editor.begin(null, habitColorOptions.first())
                     }
                 }
             )
@@ -181,8 +146,7 @@ fun HabitTrackerScreen(
             Spacer(modifier = Modifier.height(if (isLandscape) 12.dp else 18.dp))
 
             when {
-                !isLoaded -> LoadingHabitState()
-                habits.isEmpty() -> EmptyHabitState(onAddHabit = { showAddDialog = true })
+                habits.isEmpty() -> EmptyHabitState(onAddHabit = { editor.begin(null, habitColorOptions.first()) })
                 else -> PortraitTrackerCard(
                     habits = habits,
                     days = days,
@@ -191,25 +155,13 @@ fun HabitTrackerScreen(
                     showBeadNumbers = showBeadNumbers,
                     horizontalScrollState = horizontalScrollState,
                     verticalScrollState = verticalScrollState,
-                    onEditHabit = { habitToEdit = it },
+                    onEditHabit = { editor.begin(it, it.color) },
                     onMoveHabit = ::moveHabit,
-                    onIncrement = { habit, day, count ->
-                        val key = "${habit.id}:${day.dateKey}"
-                        val next = (count + 1).coerceAtMost(9)
-                        counts[key] = next
-                        scope.launch {
-                            repository.saveCount(habit.id, day.dateKey, next)
-                            HabitWidgetUpdater.updateAll(context)
-                        }
+                    onIncrement = { habit, day, _ ->
+                        owner.submit { adjust(habit.id, day.dateKey, 1) }
                     },
-                    onDecrement = { habit, day, count ->
-                        val key = "${habit.id}:${day.dateKey}"
-                        val next = (count - 1).coerceAtLeast(0)
-                        if (next == 0) counts.remove(key) else counts[key] = next
-                        scope.launch {
-                            repository.saveCount(habit.id, day.dateKey, next)
-                            HabitWidgetUpdater.updateAll(context)
-                        }
+                    onDecrement = { habit, day, _ ->
+                        owner.submit { adjust(habit.id, day.dateKey, -1) }
                     }
                 )
             }
@@ -224,65 +176,34 @@ fun HabitTrackerScreen(
         }
     }
 
-    if (showAddDialog) {
-        HabitEditorDialog(
-            title = "Add habit",
-            initialHabit = null,
-            colorOptions = habitColorOptions,
-            premiumUnlocked = premiumUnlocked,
-            confirmText = "Add",
-            onDismiss = { showAddDialog = false },
-            onConfirm = { name, subtitle, color ->
-                val trimmed = name.trim()
-                if (trimmed.isNotEmpty()) {
-                    scope.launch {
-                        val added = repository.addHabit(trimmed, subtitle.trim(), color, habits.size)
-                        habits.add(added)
-                        HabitWidgetUpdater.updateAll(context)
-                    }
-                }
-                showAddDialog = false
-            },
-            onPremiumRequested = {
-                showAddDialog = false
-                showPremiumDialog = true
-            },
-            onRequestDelete = null
-        )
-    }
-
-    habitToEdit?.let { habit ->
-        HabitEditorDialog(
-            title = "Edit habit",
-            initialHabit = habit,
-            colorOptions = habitColorOptions,
-            premiumUnlocked = premiumUnlocked,
-            confirmText = "Save",
-            onDismiss = { habitToEdit = null },
-            onConfirm = { name, subtitle, color ->
-                val trimmed = name.trim()
-                if (trimmed.isNotEmpty()) {
-                    val index = habits.indexOfFirst { it.id == habit.id }
-                    if (index >= 0) {
-                        val updated = habit.copy(name = trimmed, subtitle = subtitle.trim(), color = color)
-                        habits[index] = updated
-                        scope.launch {
-                            repository.updateHabit(updated, index)
-                            HabitWidgetUpdater.updateAll(context)
+    editor.draft?.let { draft ->
+        val habit = draft.original
+        if (habit != null && habit !in habits) {
+            LaunchedEffect(draft) { editor.consume(draft) }
+        } else {
+            HabitEditorDialog(
+                title = if (habit == null) "Add habit" else "Edit habit",
+                draft = draft,
+                colorOptions = habitColorOptions,
+                premiumUnlocked = premiumUnlocked,
+                confirmText = if (habit == null) "Add" else "Save",
+                onDismiss = { editor.consume(draft) },
+                onConfirm = { name, subtitle, color ->
+                    if (name.isNotBlank() && editor.consume(draft)) {
+                        owner.submit {
+                            if (habit == null) add(name.trim(), subtitle, color.toArgb())
+                            else edit(habit.id, name.trim(), subtitle, color.toArgb(), habit)
                         }
                     }
-                }
-                habitToEdit = null
-            },
-            onPremiumRequested = {
-                habitToEdit = null
-                showPremiumDialog = true
-            },
-            onRequestDelete = {
-                habitToEdit = null
-                habitToDelete = habit
-            }
-        )
+                },
+                onPremiumRequested = {
+                    if (editor.consume(draft)) showPremiumDialog = true
+                },
+                onRequestDelete = if (habit == null) null else ({
+                    if (editor.consume(draft)) habitToDelete = habit
+                })
+            )
+        }
     }
 
     habitToDelete?.let { habit ->
@@ -292,7 +213,7 @@ fun HabitTrackerScreen(
             text = { Text("Delete ${habit.name} and its saved bead history? This cannot be undone.") },
             confirmButton = {
                 TextButton(onClick = {
-                    deleteHabit(habit)
+                    owner.submit { archive(habit.id, habit) }
                     habitToDelete = null
                 }) { Text("Delete") }
             },
@@ -305,7 +226,8 @@ fun HabitTrackerScreen(
             habits = habits,
             days = days,
             counts = counts,
-            isLoaded = isLoaded,
+            goals = view.goals,
+            onGoal = { id, daysGoal -> owner.submit { setGoal(id, daysGoal) } },
             themeChoice = themeChoice,
             onThemeChoiceChange = onThemeChoiceChange,
             showBeadNumbers = showBeadNumbers,
@@ -328,7 +250,7 @@ fun HabitTrackerScreen(
             text = { Text("This permanently deletes all your habits, bead history and weekly goals, then restores the default habits. You can’t undo this.") },
             confirmButton = {
                 TextButton(onClick = {
-                    resetAllData()
+                    owner.submit { resetToDefaults() }
                     showResetDialog = false
                 }) {
                     Text("Erase all habits", color = MaterialTheme.colorScheme.error)
@@ -524,7 +446,8 @@ private fun OptionsDialog(
     habits: List<Habit>,
     days: List<DayInfo>,
     counts: Map<String, Int>,
-    isLoaded: Boolean,
+    goals: Map<Int, Int?>,
+    onGoal: (Int, Int?) -> Unit,
     themeChoice: AppThemeChoice,
     onThemeChoiceChange: (AppThemeChoice) -> Unit,
     showBeadNumbers: Boolean,
@@ -548,7 +471,7 @@ private fun OptionsDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                if (isLoaded && habits.isNotEmpty()) {
+                if (habits.isNotEmpty()) {
                     var expanded by remember { mutableStateOf(false) }
                     TextButton(onClick = { expanded = !expanded }) {
                         Text(if (expanded) "Hide last 7 days" else "Show last 7 days")
@@ -557,7 +480,7 @@ private fun OptionsDialog(
                         Text("Days with beads, including today", style = MaterialTheme.typography.bodySmall)
                         habits.forEach { habit ->
                             val active = activeDaysLastWeek(habit.id, days, counts)
-                            WeeklyGoalRow(habit, active)
+                            WeeklyGoalRow(habit, active, goals[habit.id]) { onGoal(habit.id, it) }
                         }
                     }
                 }
@@ -643,14 +566,11 @@ internal fun weeklyProgressLabel(active: Int, goal: Int?): String {
 }
 
 @Composable
-private fun WeeklyGoalRow(habit: Habit, active: Int) {
-    val context = LocalContext.current
-    var goal by remember(habit.id) { mutableStateOf(loadWeeklyGoal(context, habit.id)) }
+private fun WeeklyGoalRow(habit: Habit, active: Int, goal: Int?, onGoal: (Int?) -> Unit) {
     var open by remember(habit.id) { mutableStateOf(false) }
 
     fun selectGoal(days: Int?) {
-        saveWeeklyGoal(context, habit.id, days)
-        goal = days
+        onGoal(days)
         open = false
     }
 

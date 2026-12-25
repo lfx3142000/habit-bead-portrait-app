@@ -6,9 +6,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import com.habitbeads.app.data.DatabaseProvider
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -114,15 +117,10 @@ private val GrapeColorScheme = lightColorScheme(
 @Composable
 fun HabitBeadsApp() {
     val context = LocalContext.current
-    var themeChoice by remember {
-        mutableStateOf(
-            AppThemeChoice.values().firstOrNull { it.name == loadSavedThemeName(context) } ?: AppThemeChoice.Warm
-        )
-    }
-    var showBeadNumbers by remember { mutableStateOf(loadShowBeadNumbers(context)) }
-    val premiumUnlocked by remember { mutableStateOf(loadPremiumUnlocked(context)) }
-
-    val scheme = when (themeChoice) {
+    val owner = remember(context) { DatabaseProvider.tracker(context) }
+    val state by owner.view.collectAsState()
+    val error by owner.error.collectAsState()
+    val scheme = when (state?.theme ?: AppThemeChoice.Warm) {
         AppThemeChoice.Warm -> WarmColorScheme
         AppThemeChoice.Ocean -> OceanColorScheme
         AppThemeChoice.Forest -> ForestColorScheme
@@ -131,20 +129,29 @@ fun HabitBeadsApp() {
 
     MaterialTheme(colorScheme = scheme) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            HabitTrackerScreen(
-                themeChoice = themeChoice,
-                onThemeChoiceChange = { choice ->
-                    themeChoice = choice
-                    saveThemeName(context, choice.name)
-                    HabitWidgetUpdater.updateAll(context)
-                },
-                showBeadNumbers = showBeadNumbers,
-                onShowBeadNumbersChange = { showNumbers ->
-                    showBeadNumbers = showNumbers
-                    saveShowBeadNumbers(context, showNumbers)
-                },
-                premiumUnlocked = premiumUnlocked
-            )
+            val view = state
+            if (view != null) {
+                HabitTrackerScreen(
+                    owner = owner,
+                    view = view,
+                    themeChoice = view.theme,
+                    onThemeChoiceChange = { choice -> owner.submit { theme(choice) } },
+                    showBeadNumbers = view.numbers,
+                    onShowBeadNumbersChange = { enabled -> owner.submit { numbers(enabled) } },
+                    premiumUnlocked = view.premium
+                )
+            } else if (error == null) {
+                LoadingHabitState()
+            } else {
+                Text(error.orEmpty())
+            }
+            if (view != null && error != null) {
+                AlertDialog(
+                    onDismissRequest = owner::dismissError,
+                    text = { Text(error.orEmpty()) },
+                    confirmButton = { TextButton(onClick = owner::dismissError) { Text("OK") } }
+                )
+            }
         }
     }
 }

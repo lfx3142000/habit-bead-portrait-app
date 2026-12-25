@@ -1,6 +1,9 @@
 package com.habitbeads.app
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.lifecycle.ViewModel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -32,11 +35,33 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
+// Activity memory only. Never put editor contents in saved instance state.
+internal class HabitDraft(val original: Habit?, initialColor: Color) {
+    var habitName by mutableStateOf(original?.name.orEmpty())
+    var habitSubtitle by mutableStateOf(original?.subtitle.orEmpty())
+    var selectedColor by mutableStateOf(original?.color ?: initialColor)
+}
+
+internal class HabitEditorState : ViewModel() {
+    var draft by mutableStateOf<HabitDraft?>(null)
+        private set
+
+    fun begin(habit: Habit?, color: Color) {
+        draft = HabitDraft(habit, color)
+    }
+
+    fun consume(expected: HabitDraft): Boolean {
+        if (draft !== expected) return false
+        draft = null
+        return true
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HabitEditorDialog(
+internal fun HabitEditorDialog(
     title: String,
-    initialHabit: Habit?,
+    draft: HabitDraft,
     colorOptions: List<Color> = habitColors,
     premiumUnlocked: Boolean,
     confirmText: String,
@@ -45,38 +70,35 @@ fun HabitEditorDialog(
     onPremiumRequested: () -> Unit,
     onRequestDelete: (() -> Unit)?
 ) {
-    var habitName by remember { mutableStateOf(initialHabit?.name ?: "") }
-    var habitSubtitle by remember { mutableStateOf(initialHabit?.subtitle ?: "") }
-    var selectedColor by remember { mutableStateOf(initialHabit?.color ?: colorOptions.first()) }
-    var red by remember { mutableStateOf(android.graphics.Color.red(selectedColor.toArgb()).toFloat()) }
-    var green by remember { mutableStateOf(android.graphics.Color.green(selectedColor.toArgb()).toFloat()) }
-    var blue by remember { mutableStateOf(android.graphics.Color.blue(selectedColor.toArgb()).toFloat()) }
+    var red by remember { mutableStateOf(android.graphics.Color.red(draft.selectedColor.toArgb()).toFloat()) }
+    var green by remember { mutableStateOf(android.graphics.Color.green(draft.selectedColor.toArgb()).toFloat()) }
+    var blue by remember { mutableStateOf(android.graphics.Color.blue(draft.selectedColor.toArgb()).toFloat()) }
 
     fun setCustomColor() {
-        selectedColor = Color(red / 255f, green / 255f, blue / 255f)
+        draft.selectedColor = Color(red / 255f, green / 255f, blue / 255f)
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
-                    value = habitName,
-                    onValueChange = { habitName = it.take(60) },
+                    value = draft.habitName,
+                    onValueChange = { draft.habitName = it.take(60) },
                     singleLine = true,
                     label = { Text("Habit title") }
                 )
                 OutlinedTextField(
-                    value = habitSubtitle,
-                    onValueChange = { habitSubtitle = it.take(70) },
+                    value = draft.habitSubtitle,
+                    onValueChange = { draft.habitSubtitle = it.take(70) },
                     singleLine = true,
                     label = { Text("Subtitle, optional") }
                 )
                 Text("Color", style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     colorOptions.forEachIndexed { index, color ->
-                        val selected = color.toArgb() == selectedColor.toArgb()
+                        val selected = color.toArgb() == draft.selectedColor.toArgb()
                         val borderColor = if (selected) MaterialTheme.colorScheme.onSurface else color
                         Box(
                             modifier = Modifier
@@ -88,7 +110,7 @@ fun HabitEditorDialog(
                                 .background(color)
                                 .semantics { contentDescription = "Select habit color ${index + 1}" }
                                 .combinedClickable(onClick = {
-                                    selectedColor = color
+                                    draft.selectedColor = color
                                     red = android.graphics.Color.red(color.toArgb()).toFloat()
                                     green = android.graphics.Color.green(color.toArgb()).toFloat()
                                     blue = android.graphics.Color.blue(color.toArgb()).toFloat()
@@ -102,7 +124,7 @@ fun HabitEditorDialog(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(CircleShape)
-                            .background(selectedColor)
+                            .background(draft.selectedColor)
                     )
                     ColorSlider(label = "Red", value = red, onValueChange = { red = it; setCustomColor() })
                     ColorSlider(label = "Green", value = green, onValueChange = { green = it; setCustomColor() })
@@ -115,7 +137,7 @@ fun HabitEditorDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(habitName, habitSubtitle, selectedColor) }) { Text(confirmText) } },
+        confirmButton = { TextButton(onClick = { onConfirm(draft.habitName, draft.habitSubtitle, draft.selectedColor) }) { Text(confirmText) } },
         dismissButton = { OutlinedButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }

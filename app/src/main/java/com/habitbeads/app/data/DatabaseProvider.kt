@@ -1,22 +1,72 @@
 package com.habitbeads.app.data
 
 import android.content.Context
-import androidx.room.Room
+import androidx.compose.ui.graphics.Color
+import com.habitbeads.app.AppThemeChoice
+import com.habitbeads.app.Habit
+import com.habitbeads.app.data.candidate.CandidateRepository
+import com.habitbeads.app.data.candidate.CandidateState
+import com.habitbeads.app.loadPremiumUnlocked
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
-object DatabaseProvider {
-    @Volatile
-    private var database: HabitBeadsDatabase? = null
+internal class TrackerView(data: CandidateState, val premium: Boolean) {
+    val habits = data.habits.map { Habit(it.id, it.name, it.subtitle, Color(it.colorArgb), it.target) }
+    val goals = data.habits.associate { it.id to it.weeklyGoal }
+    val counts = data.entries.associate { "${it.habitId}:${it.dateKey}" to it.count }
+    val theme = AppThemeChoice.valueOf(data.settings.theme)
+    val numbers = data.settings.showBeadNumbers
+}
 
-    fun getDatabase(context: Context): HabitBeadsDatabase {
-        val existing = database
-        if (existing != null) return existing
+// One process-lifetime owner. Activity recreation must not cancel accepted writes.
+internal object DatabaseProvider {
+    @Volatile private var owner: TrackerOwner? = null
 
-        return synchronized(this) {
-            database ?: Room.databaseBuilder(
-                context.applicationContext,
-                HabitBeadsDatabase::class.java,
-                "habit_beads.db"
-            ).build().also { database = it }
+    fun tracker(context: Context): TrackerOwner = owner ?: synchronized(this) {
+        owner ?: TrackerOwner(context.applicationContext).also { owner = it }
+    }
+}
+
+internal class TrackerOwner(private val app: Context) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val queue = Mutex()
+    private val current = MutableStateFlow<TrackerView?>(null)
+    val view = current.asStateFlow()
+    private val problem = MutableStateFlow<String?>(null)
+    val error = problem.asStateFlow()
+    private val repository = scope.async(Dispatchers.IO) {
+        CandidateRepository.open(app, "habit_beads.db",
+            app.getSharedPreferences("habit_beads_preferences", Context.MODE_PRIVATE))
+    }
+
+    init { submit {} }
+
+    fun dismissError() { problem.value = null }
+
+    suspend fun snapshot(): TrackerView = withContext(Dispatchers.IO) {
+        TrackerView(repository.await().state(), loadPremiumUnlocked(app))
+    }
+
+    fun submit(command: suspend CandidateRepository.() -> Unit) = scope.launch {
+        queue.withLock {
+            try {
+                withContext(Dispatchers.IO) { repository.await().command() }
+                current.value = snapshot()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                problem.value = if (current.value == null) "Unable to open habits. Reopen the app."
+                    else "Could not complete the change. Check your tracker."
+            }
         }
     }
 }
