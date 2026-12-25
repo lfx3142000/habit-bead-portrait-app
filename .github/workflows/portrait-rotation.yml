@@ -1,0 +1,60 @@
+name: Portrait rotation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/portrait-rotation.yml', 'scripts/portrait_rotation.py']
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.event.repository.private == false && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[portrait-rotation]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - run: gradle :app:assembleDebug --no-daemon
+      - run: |
+          mkdir evidence
+      - name: Boot fresh API 33 emulator and exercise launcher
+        run: |
+          test -c /dev/kvm
+          sudo chmod 0666 /dev/kvm
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          image='system-images;android-33;google_apis;x86_64'
+          sdkmanager "emulator" "$image" > /tmp/sdk.log
+          emulator -accel-check
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/portrait-avds"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avd="$ANDROID_AVD_HOME/portraitSmoke.avd"
+          echo no | avdmanager create avd -n portraitSmoke -k "$image" -d pixel_5 -p "$avd"
+          test -s "$avd/config.ini"
+          sed -i '/^hw.keyboard *=/d' "$avd/config.ini"
+          echo 'hw.keyboard=yes' >> "$avd/config.ini"
+          adb start-server
+          emulator -avd portraitSmoke -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -gpu swiftshader_indirect -accel on > evidence/emulator.log 2>&1 &
+          export ANDROID_SERIAL=emulator-5554
+          trap 'tail -25 evidence/emulator.log; adb emu kill || true' EXIT
+          timeout 300 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done'
+          adb shell input keyevent 82
+          adb shell wm size 1080x2400
+          adb shell wm density 480
+          adb shell settings put secure show_ime_with_hard_keyboard 0
+          python3 -u scripts/portrait_rotation.py 2>&1 | tee evidence/results.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portrait-rotation-evidence
+          path: evidence/
+          retention-days: 7
