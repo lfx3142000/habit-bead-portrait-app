@@ -96,6 +96,14 @@ Phone check with a test habit
 * Security validation completed: manifest flags confirmed, ProGuard confirmed, no data logging confirmed.
 * Performance stress test scope set to a maximum of 20 habits by design.
 
+## Local backup and restore
+
+* [x] [Design v1 and synthetic acceptance matrix](docs/LOCAL_BACKUP_RESTORE.md). Planning only.
+* [ ] Agree on portability rules and limits. Prove v1 migration, single-store settings, crash recovery and deliberate empty-state preservation.
+* [ ] Verify bounded export, strict parser, normalized round trips and read-only preview with malformed-file and cancellation tests.
+* [ ] Require verified safety copy, explicit confirmation, revision check and atomic replacement. Pass interruption, collision, repeated import and entitlement tests.
+* [ ] Complete separate disposable physical-device picker and recovery checks before rollout.
+
 ## Next tasks
 * [ ] Choose next roadmap direction from `docs/PORTRAIT_ROADMAP_OPTIONS.md`
 * [ ] Design and update app icon (replace placeholder launcher icon with final branded artwork)
