@@ -26,7 +26,6 @@ import android.widget.Spinner
 import android.widget.TextView
 import androidx.compose.ui.graphics.toArgb
 import com.habitbeads.app.data.DatabaseProvider
-import com.habitbeads.app.data.HabitRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -73,20 +72,17 @@ class HabitWidgetActionReceiver : android.content.BroadcastReceiver() {
         if (intent.action != WidgetActionAdd && intent.action != WidgetActionSubtract) return
         val result = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
-            val habitId = intent.getIntExtra(WidgetExtraHabitId, -1)
-            if (habitId > 0) {
-                val repository = repository(context)
-                val todayKey = todayKey()
-                val count = repository.loadCounts()["$habitId:$todayKey"] ?: 0
-                val nextCount = if (intent.action == WidgetActionSubtract) {
-                    (count - 1).coerceAtLeast(0)
-                } else {
-                    (count + 1).coerceAtMost(9)
+            try {
+                val habitId = intent.getIntExtra(WidgetExtraHabitId, -1)
+                if (habitId > 0) {
+                    val delta = if (intent.action == WidgetActionSubtract) -1 else 1
+                    val date = todayKey()
+                    DatabaseProvider.tracker(context).submit { adjust(habitId, date, delta) }.join()
+                    HabitWidgetUpdater.updateAll(context)
                 }
-                repository.saveCount(habitId, todayKey, nextCount)
+            } finally {
+                result.finish()
             }
-            HabitWidgetUpdater.updateAll(context)
-            result.finish()
         }
     }
 }
@@ -257,7 +253,7 @@ class HabitWidgetConfigActivity : Activity() {
         setContentView(root)
 
         CoroutineScope(Dispatchers.IO).launch {
-            val habits = repository(this@HabitWidgetConfigActivity).loadHabits()
+            val habits = DatabaseProvider.tracker(this@HabitWidgetConfigActivity).snapshot().habits
             val names = habits.map { it.name }.ifEmpty { listOf("First habit") }
             val ids = habits.map { it.id }.ifEmpty { listOf(-1) }
             selectedHabitId = WidgetConfigStore.loadHabitId(this@HabitWidgetConfigActivity, widgetId)
@@ -310,13 +306,12 @@ private data class WidgetData(
 )
 
 private suspend fun loadWidgetData(context: Context): WidgetData {
-    val repository = repository(context)
-    val themeChoice = AppThemeChoice.values().firstOrNull { it.name == loadSavedThemeName(context) } ?: AppThemeChoice.Warm
+    val view = DatabaseProvider.tracker(context).snapshot()
     return WidgetData(
-        habits = repository.loadHabits(),
-        counts = repository.loadCounts(),
+        habits = view.habits,
+        counts = view.counts,
         days = recentDays().takeLast(7),
-        palette = widgetPalette(themeChoice)
+        palette = widgetPalette(view.theme)
     )
 }
 
@@ -484,10 +479,6 @@ private fun subtractBeadIntent(context: Context, habitId: Int): PendingIntent {
     )
 }
 
-private fun repository(context: Context): HabitRepository {
-    val database = DatabaseProvider.getDatabase(context.applicationContext)
-    return HabitRepository(database.habitDao(), database.habitEntryDao())
-}
 
 private fun todayKey(): String {
     return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)

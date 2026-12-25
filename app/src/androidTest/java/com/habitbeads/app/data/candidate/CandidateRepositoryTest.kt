@@ -191,4 +191,26 @@ class CandidateRepositoryTest {
         }
         session { assertEquals(before, state()) }
     }
+
+    @Test fun explicitResetOnlyOnDisposableRepository() = fixture {
+        var oldIds = emptySet<Int>()
+        session {
+            oldIds = state().habits.map { it.id }.toSet()
+            val id = oldIds.first()
+            setGoal(id, 3)
+            adjust(id, date, 1)
+            theme(AppThemeChoice.Grape)
+            numbers(true)
+            val before = state().settings
+            resetToDefaults()
+            assertEquals(before.copy(revision = before.revision + 1), state().settings)
+        }
+        session {
+            val current = state()
+            assertEquals(3, current.habits.size)
+            assertTrue(current.habits.all { it.id !in oldIds && it.weeklyGoal == null })
+            assertTrue(current.entries.isEmpty())
+            assertTrue(runCatching { adjust(oldIds.first(), date, 1) }.isFailure)
+        }
+    }
 }

@@ -60,10 +60,11 @@ jobs:
           adb shell settings put secure show_ime_with_hard_keyboard 0
           set -o pipefail
           gradle :app:connectedDebugAndroidTest --no-daemon 2>&1 | tee evidence/results.txt
+          python3 -u scripts/candidate_ui.py 2>&1 | tee evidence/launcher.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: portrait-baseline-evidence
+          name: candidate-ui-evidence
           path: |
             evidence/
             app/build/outputs/androidTest-results/connected/debug/**/*.xml
