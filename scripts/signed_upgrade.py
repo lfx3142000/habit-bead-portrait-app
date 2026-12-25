@@ -329,8 +329,9 @@ def test(empty, death=False):
     print("PASS editing, goal removal, archive, reset and unchanged legacy file")
 
 
-try:
-    test(sys.argv[1] == "empty", "--death" in sys.argv)
-except Exception:
-    screenshot("failure")
-    raise
+if __name__ == "__main__":
+    try:
+        test(sys.argv[1] == "empty", "--death" in sys.argv)
+    except Exception:
+        screenshot("failure")
+        raise
