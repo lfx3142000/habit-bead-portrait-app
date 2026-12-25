@@ -73,63 +73,64 @@ def summary():
     return name
 
 
-assert adb("emu", "avd", "name").decode().splitlines()[0].strip() == "portraitSmoke"
-assert not shell("pm", "list", "packages", PACKAGE), "Requires a clean emulator"
-OUT.mkdir(exist_ok=True)
-try:
-    print(adb("install", "43.apk"))
-    launch(43)
-    find("Today", r"Today, .*")
-    today = shell("date", "+%a_%d").replace("_0", " ").replace("_", " ")
-    tap(find("Add habit"))
-    tap(find("android.widget.EditText"))
-    shell("input", "text", NAME)
-    find(NAME)
-    tap(find("Add"))
-    tap(bead(0))
-    tap(bead(1))
-    bead(2)
-    row = summary()
-    button = find("Set goal", near=row)
-    assert abs(button[1] - row[1]) < 90
-    tap(button)
-    tap(find("3 days"))
-    find("Goal 3 days")
-    tap(find("Done"))
-    bead(2)
-    shell("am", "force-stop", PACKAGE)
-    print("In-place update", adb("install", "-r", "48.apk"))
-    launch(48)
-    bead(2)
-    row = summary()
-    assert abs(find("Goal 3 days")[1] - row[1]) < 90
-    screenshot("48-upgraded")
-    tap(find("Hide last 7 days"))
-    version = "v0.1.0-portrait.1048 · Build 1048"
-    find(version)
-    tap(find("Erase all habits and restore defaults…"))
-    find("Erase all habits and restore defaults?")
-    cancel = find("Cancel")
-    screenshot("48-confirmation")
-    tap(cancel)
-    bead(2)
-    shell("am", "force-stop", PACKAGE)
-    launch(48)
-    bead(2)
-    row = summary()
-    assert abs(find("Goal 3 days")[1] - row[1]) < 90
-    screenshot("48-after-cancel")
-    print("PASS: upgrade, version, Cancel, restart, two beads on one day and 3-day goal")
-    shell("am", "force-stop", PACKAGE)
-    shell("wm", "density", "300")
-    shell("settings", "put", "system", "font_scale", "1.3")
-    time.sleep(2)
-    launch(48)
-    tap(find("Options"))
-    for label in ("Linen", "Mist", "Sage", "Dusk"):
-        find(label)
-    screenshot("48-palette")
-    print("PASS: four palette labels in accessibility tree at 360dp and 1.3 font scale")
-except Exception:
-    screenshot("failure")
-    raise
+if __name__ == "__main__":
+    assert adb("emu", "avd", "name").decode().splitlines()[0].strip() == "portraitSmoke"
+    assert not shell("pm", "list", "packages", PACKAGE), "Requires a clean emulator"
+    OUT.mkdir(exist_ok=True)
+    try:
+        print(adb("install", "43.apk"))
+        launch(43)
+        find("Today", r"Today, .*")
+        today = shell("date", "+%a_%d").replace("_0", " ").replace("_", " ")
+        tap(find("Add habit"))
+        tap(find("android.widget.EditText"))
+        shell("input", "text", NAME)
+        find(NAME)
+        tap(find("Add"))
+        tap(bead(0))
+        tap(bead(1))
+        bead(2)
+        row = summary()
+        button = find("Set goal", near=row)
+        assert abs(button[1] - row[1]) < 90
+        tap(button)
+        tap(find("3 days"))
+        find("Goal 3 days")
+        tap(find("Done"))
+        bead(2)
+        shell("am", "force-stop", PACKAGE)
+        print("In-place update", adb("install", "-r", "48.apk"))
+        launch(48)
+        bead(2)
+        row = summary()
+        assert abs(find("Goal 3 days")[1] - row[1]) < 90
+        screenshot("48-upgraded")
+        tap(find("Hide last 7 days"))
+        version = "v0.1.0-portrait.1048 · Build 1048"
+        find(version)
+        tap(find("Erase all habits and restore defaults…"))
+        find("Erase all habits and restore defaults?")
+        cancel = find("Cancel")
+        screenshot("48-confirmation")
+        tap(cancel)
+        bead(2)
+        shell("am", "force-stop", PACKAGE)
+        launch(48)
+        bead(2)
+        row = summary()
+        assert abs(find("Goal 3 days")[1] - row[1]) < 90
+        screenshot("48-after-cancel")
+        print("PASS: upgrade, version, Cancel, restart, two beads on one day and 3-day goal")
+        shell("am", "force-stop", PACKAGE)
+        shell("wm", "density", "300")
+        shell("settings", "put", "system", "font_scale", "1.3")
+        time.sleep(2)
+        launch(48)
+        tap(find("Options"))
+        for label in ("Linen", "Mist", "Sage", "Dusk"):
+            find(label)
+        screenshot("48-palette")
+        print("PASS: four palette labels in accessibility tree at 576dp and 1.3 font scale")
+    except Exception:
+        screenshot("failure")
+        raise
