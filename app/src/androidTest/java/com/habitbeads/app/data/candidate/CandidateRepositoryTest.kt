@@ -1,6 +1,7 @@
 package com.habitbeads.app.data.candidate
 
 import android.content.Context
+import com.habitbeads.app.matches
 import com.habitbeads.app.backup.*
 import com.habitbeads.app.data.TrackerOwner
 import android.content.ContextWrapper
@@ -581,5 +582,18 @@ class CandidateRepositoryTest {
         }
         assertFalse(reopened)
         assertTrue(sink.size() in 1 until data.size)
+    }
+
+    @Test fun reviewExpiresAfterAcceptedEdit() = fixture {
+        session {
+            val owner = TrackerOwner(isolated) { this }
+            val source = owner.exportBytes()
+            val review = owner.reviewBackup { source.inputStream() }
+            assertTrue(review.matches(owner.snapshot()))
+            owner.submit { numbers(true) }.join()
+            assertFalse(review.matches(owner.snapshot()))
+            assertFalse(review.replacementAllowed)
+            assertTrue(state().settings.showBeadNumbers)
+        }
     }
 }

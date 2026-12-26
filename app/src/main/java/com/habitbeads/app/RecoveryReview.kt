@@ -112,6 +112,8 @@ private fun Totals(label: String, totals: ReviewTotals) {
     if (totals.overFreeLimit || totals.customColors) Text("Access check needed for recovery.")
 }
 
+internal fun RestoreReview.matches(view: TrackerView) = revision == view.revision
+
 @Composable
 internal fun recoveryReview(owner: TrackerOwner, view: TrackerView): () -> Unit {
     val state = viewModel<ReviewSession>()
@@ -137,7 +139,7 @@ internal fun recoveryReview(owner: TrackerOwner, view: TrackerView): () -> Unit 
                         step == ReviewStep.Warning -> Text("Choose a Habit Beads JSON file from local storage or Downloads. This only compares totals. Nothing will be replaced. Backups are unencrypted and may contain sensitive history. Other providers may sync files independently.")
                         step == ReviewStep.Reading -> Text("Reading local data only.")
                         review == null -> Text("Choose an accessible local Habit Beads JSON export up to 8 MiB. The file or current tracker could not be verified. Nothing was changed.")
-                        review.revision != view.revision -> Text("Tracker changed. Close and select the file again.")
+                        !review.matches(view) -> Text("Tracker changed. Close and select the file again.")
                         else -> {
                             Text("Read only · No changes made")
                             Text("Exported ${review.sourceUtc}")

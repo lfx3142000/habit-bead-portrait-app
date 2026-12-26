@@ -100,7 +100,11 @@ review()
 tap(find("Cancel"))
 review()
 choose("ValidFixture")
-shell("input","keyevent","KEYCODE_BACK")
+for _ in range(4):
+    if "documentsui" not in shell("dumpsys","window").split("mCurrentFocus=")[-1].splitlines()[0].lower():
+        break
+    shell("input","keyevent","KEYCODE_BACK")
+    time.sleep(2)
 find("Habit Beads")
 print("PASS confirmation and OpenDocument cancellation")
 review()
