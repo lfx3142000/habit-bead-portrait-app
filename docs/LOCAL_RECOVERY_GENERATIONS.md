@@ -1,3 +1,11 @@
+# First adoption and scale · milestone 8 candidate
+
+[Results, methodology and remaining gates](ADOPTION_RELIABILITY.md) · [Run 51930019022](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51930019022) · [Selected log](adoption-reliability.log)
+
+The candidate passed nine first-adoption interruptions and three controlled SQLite capacity failures. Four generations with 20,000-entry histories survived queued logging and fresh-process verification. Six queued increments still took 12.1 seconds. Keep the launcher disconnected until interactive writes, partial adoption recovery and access loss have safe, usable solutions. No production migration or release.
+
+---
+
 # Reversible activation · milestone 8 isolated candidate
 
 The owner approved local reversible restore. Only disposable instrumentation invokes adoption or switching here. The launcher still offers read-only review. Portable v1 export remains separate. Local history in app-private no-backup storage can disappear on uninstall, device loss or storage failure.
