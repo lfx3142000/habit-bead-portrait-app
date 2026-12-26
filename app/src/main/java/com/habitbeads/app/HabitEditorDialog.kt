@@ -34,9 +34,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import com.habitbeads.app.data.candidate.WorkingSession
 
 // Activity memory only. Never put editor contents in saved instance state.
-internal class HabitDraft(val original: Habit?, initialColor: Color) {
+internal class HabitDraft(val binding: WorkingSession, val original: Habit?, initialColor: Color) {
+    fun belongsTo(current: WorkingSession) = binding === current && current.active
     var habitName by mutableStateOf(original?.name.orEmpty())
     var habitSubtitle by mutableStateOf(original?.subtitle.orEmpty())
     var selectedColor by mutableStateOf(original?.color ?: initialColor)
@@ -46,14 +48,14 @@ internal class HabitEditorState : ViewModel() {
     var draft by mutableStateOf<HabitDraft?>(null)
         private set
 
-    fun begin(habit: Habit?, color: Color) {
-        draft = HabitDraft(habit, color)
+    fun begin(binding: WorkingSession, habit: Habit?, color: Color) {
+        if (binding.active) draft = HabitDraft(binding, habit, color)
     }
 
     fun consume(expected: HabitDraft): Boolean {
         if (draft !== expected) return false
         draft = null
-        return true
+        return expected.binding.active
     }
 }
 

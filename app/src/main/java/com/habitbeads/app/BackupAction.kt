@@ -89,8 +89,8 @@ internal class ExportState(private val saved: SavedStateHandle) : ViewModel() {
 }
 
 @Composable
-internal fun backupAction(owner: TrackerOwner): () -> Unit {
-    val state = viewModel<ExportState>()
+internal fun backupAction(owner: TrackerOwner, binding: com.habitbeads.app.data.candidate.WorkingSession): () -> Unit {
+    val state = viewModel<ExportState>(key = "export-" + binding.identity)
     val resolver = LocalContext.current.applicationContext.contentResolver
     val picker = rememberLauncherForActivityResult(CreateDocument("application/json")) {
         state.selected(it, resolver, owner)

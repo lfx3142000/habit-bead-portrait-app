@@ -8,6 +8,7 @@ import com.habitbeads.app.AppThemeChoice
 import com.habitbeads.app.Habit
 import com.habitbeads.app.data.candidate.CandidateRepository
 import com.habitbeads.app.data.candidate.CandidateState
+import com.habitbeads.app.data.candidate.WorkingSession
 import com.habitbeads.app.loadPremiumUnlocked
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -21,7 +22,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-internal class TrackerView(data: CandidateState, val premium: Boolean) {
+internal class TrackerView(data: CandidateState, val premium: Boolean, val binding: WorkingSession) {
     val revision = data.settings.revision
     val habits = data.habits.map { Habit(it.id, it.name, it.subtitle, Color(it.colorArgb), it.target) }
     val goals = data.habits.associate { it.id to it.weeklyGoal }
@@ -52,7 +53,12 @@ internal class TrackerOwner(
     val view = current.asStateFlow()
     private val problem = MutableStateFlow<String?>(null)
     val error = problem.asStateFlow()
-    private val repository = scope.async(Dispatchers.IO) { open() }
+    // Never retarget this deferred. Every closure is bound to exactly one handle.
+    private val repository = scope.async(Dispatchers.IO) {
+        open().also { repo ->
+            repo.binding.observeClose { current.value = null }
+        }
+    }
 
     // Join the same FIFO mutex on Main as submit.
     // Explicit internal checkpoint command only. No startup or UI caller.
@@ -113,14 +119,22 @@ internal class TrackerOwner(
     fun dismissError() { problem.value = null }
 
     suspend fun snapshot(): TrackerView = withContext(Dispatchers.IO) {
-        TrackerView(repository.await().state(), loadPremiumUnlocked(app))
+        val repo = repository.await()
+        TrackerView(repo.state(), loadPremiumUnlocked(app), repo.binding).also { check(it.binding.active) }
     }
 
-    fun submit(command: suspend CandidateRepository.() -> Unit) = scope.launch {
+    fun submit(expected: WorkingSession? = null, command: suspend CandidateRepository.() -> Unit) = scope.launch {
         queue.withLock {
             try {
-                withContext(Dispatchers.IO) { repository.await().command() }
-                current.value = snapshot()
+                val repo = repository.await()
+                val session = repo.binding
+                if (!session.active || (expected != null && expected !== session)) return@withLock
+                withContext(Dispatchers.IO) {
+                    check(session.active)
+                    repo.command()
+                }
+                val next = snapshot()
+                session.publish { current.value = next }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {

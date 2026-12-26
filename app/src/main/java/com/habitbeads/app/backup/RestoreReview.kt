@@ -24,6 +24,7 @@ internal data class ReviewTotals(
 
 // Deliberately no apply token, mutable rows, file handle, entitlement or replacement path.
 internal class RestoreReview(
+    val binding: com.habitbeads.app.data.candidate.WorkingSession,
     val sourceUtc: String,
     val incoming: ReviewTotals,
     val current: ReviewTotals,
@@ -66,6 +67,6 @@ internal suspend fun reviewSelected(
     val current = local.active.toBackup()
     // Check actual encoded size and representability, even for legacy data.
     BackupCodec.encode(current)
-    RestoreReview(incoming.exportedAt, incoming.totals(), current.totals(),
+    RestoreReview(local.binding, incoming.exportedAt, incoming.totals(), current.totals(),
         local.active.settings.revision, local.archived, local.excludedEntries)
 }

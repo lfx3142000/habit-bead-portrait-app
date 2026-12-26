@@ -229,7 +229,7 @@ class CandidateRepositoryTest {
             val original = com.habitbeads.app.Habit(row.id, row.name, row.subtitle,
                 androidx.compose.ui.graphics.Color(row.colorArgb), row.target)
             val editor = com.habitbeads.app.HabitEditorState()
-            editor.begin(original, original.color)
+            editor.begin(binding, original, original.color)
             val draft = checkNotNull(editor.draft)
             assertTrue(editor.consume(draft))
             assertTrue(!editor.consume(draft))
@@ -802,5 +802,79 @@ class CandidateRepositoryTest {
             })
         }
         Unit
+    }
+
+    @Test fun concurrentOpenHasExactlyOneWinner() = fixture {
+        val start = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val attempts = coroutineScope {
+            val tasks = List(8) {
+                async(kotlinx.coroutines.Dispatchers.IO) {
+                    start.await()
+                    runCatching { CandidateRepository.open(isolated,file,prefs) }
+                }
+            }
+            start.complete(Unit)
+            tasks.awaitAll()
+        }
+        val winner = attempts.single { it.isSuccess }.getOrThrow()
+        try {
+            assertEquals(7,attempts.count { it.exceptionOrNull() is OwnerBusy })
+            assertEquals(3,winner.state().habits.size)
+        } finally { winner.close() }
+        session { assertEquals(3,state().habits.size) }
+    }
+
+    @Test fun retiredQueueDraftAndObserverCannotCrossReopen() = fixture {
+        val repo = CandidateRepository.open(isolated,file,prefs)
+        val owner = TrackerOwner(isolated) { repo }
+        owner.submit {}.join()
+        val view = requireNotNull(owner.view.value)
+        val habit = view.habits.first()
+        val editor = com.habitbeads.app.HabitEditorState()
+        editor.begin(view.binding,habit,habit.color)
+        val draft = requireNotNull(editor.draft)
+        val portable = owner.exportBytes()
+        val prior = owner.reviewBackup { portable.inputStream() }
+        val image = owner.safetyBytes()
+        val entered = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val blocker = owner.submit(view.binding) { entered.complete(Unit); release.await() }
+        entered.await()
+        val queued = owner.submit(view.binding) { adjust(habit.id,date,1) }
+        repo.close()
+        assertNull(owner.view.value)
+        assertFalse(view.binding.active)
+        session {
+            val next = TrackerOwner(isolated) { this }
+            val fresh = next.snapshot()
+            assertEquals(view.binding.identity,fresh.binding.identity)
+            assertNotSame(view.binding,fresh.binding)
+            assertFalse(draft.belongsTo(fresh.binding))
+            assertFalse(editor.consume(draft))
+            assertFalse(prior.matches(fresh))
+            release.complete(Unit)
+            blocker.join()
+            queued.join()
+            assertNull(owner.view.value)
+            next.submit(view.binding) { adjust(habit.id,date,1) }.join()
+            val foreign = WorkingSession(WorkingIdentity(UUID.randomUUID(),2))
+            next.submit(foreign) { adjust(habit.id,date,1) }.join()
+            assertArrayEquals(image,next.safetyBytes())
+            next.submit(fresh.binding) { adjust(habit.id,date,1) }.join()
+            assertEquals(1,state().entries.single().count)
+            assertSame(fresh.binding,next.view.value!!.binding)
+        }
+    }
+
+    @Test fun invalidIdentityDoesNotReopenOrReseed() = fixture {
+        lateinit var initial: ByteArray
+        session { initial = safetyBytes() }
+        val record = java.io.File(privateRoot,"working-identity-v1")
+        val good = record.readBytes()
+        record.writeBytes(byteArrayOf(1,2,3))
+        assertTrue(runCatching { CandidateRepository.open(isolated,file,prefs) }.isFailure)
+        assertEquals(3L,record.length())
+        record.writeBytes(good)
+        session { assertArrayEquals(initial,safetyBytes()) }
     }
 }

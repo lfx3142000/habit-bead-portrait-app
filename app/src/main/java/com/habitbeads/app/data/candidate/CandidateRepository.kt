@@ -63,8 +63,10 @@ internal data class CandidateState(
 // Own one handle per file. Never publish the database or accept caller-supplied rows.
 internal class CandidateRepository private constructor(
     private val db: CandidateDatabase,
-    private val context: Context
+    private val context: Context,
+    private val lease: WorkingLease
 ) {
+    val binding get() = lease.binding
     private val gate = Mutex()
     private var closed = false
     private val habits = db.candidateDao()
@@ -72,9 +74,15 @@ internal class CandidateRepository private constructor(
 
     companion object {
         suspend fun open(context: Context, name: String, legacy: SharedPreferences): CandidateRepository {
-            val db = openCandidate(context, name, legacy)
+            val lease = WorkingLease.acquire(context, name)
+            val db = try {
+                openCandidate(context, name, legacy)
+            } catch (failure: Throwable) {
+                lease.release()
+                throw failure
+            }
             try {
-                val repo = CandidateRepository(db, context)
+                val repo = CandidateRepository(db, context, lease)
                 repo.mutate { settings ->
                     if (settings.initialized) null else {
                         check(repo.habits.active().isEmpty())
@@ -84,7 +92,7 @@ internal class CandidateRepository private constructor(
                 }
                 return repo
             } catch (failure: Throwable) {
-                db.close()
+                try { db.close() } finally { lease.release() }
                 throw failure
             }
         }
@@ -94,12 +102,13 @@ internal class CandidateRepository private constructor(
     suspend fun close() = gate.withLock {
         if (!closed) {
             closed = true
-            db.close()
+            try { db.close() } finally { lease.release() }
         }
     }
 
     private suspend fun <T> transaction(block: suspend (TrackerSettings) -> T): T = gate.withLock {
         check(!closed)
+        lease.checkHeld()
         db.withTransaction {
             val settings = db.initializationDao().settings()
             check(settings.legacyImported)
@@ -119,6 +128,7 @@ internal class CandidateRepository private constructor(
     // Keep even direct repository writers and close() out until catalog readback.
     suspend fun sealCurrent(expected: com.habitbeads.app.backup.Checkpoint?, revision: Long) = gate.withLock {
         check(!closed)
+        lease.checkHeld()
         val paid = loadPremiumUnlocked(context)
         val copy = db.withTransaction { db.openHelper.readableDatabase.captureSafety() }
         check(copy.settings.revision == revision)
@@ -135,7 +145,7 @@ internal class CandidateRepository private constructor(
 
     suspend fun reviewState() = transaction { settings ->
         val active = boundedState(settings)
-        ReviewState(active, habits.archivedCount(), habits.historyCount() - active.entries.size)
+        ReviewState(binding, active, habits.archivedCount(), habits.historyCount() - active.entries.size)
     }
 
     private suspend fun boundedState(settings: TrackerSettings): CandidateState {
@@ -274,4 +284,4 @@ internal class CandidateRepository private constructor(
     }
 }
 
-internal class ReviewState(val active: CandidateState, val archived: Long, val excludedEntries: Long)
+internal class ReviewState(val binding: WorkingSession, val active: CandidateState, val archived: Long, val excludedEntries: Long)

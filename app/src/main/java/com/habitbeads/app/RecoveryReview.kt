@@ -112,11 +112,11 @@ private fun Totals(label: String, totals: ReviewTotals) {
     if (totals.overFreeLimit || totals.customColors) Text("Access check needed for recovery.")
 }
 
-internal fun RestoreReview.matches(view: TrackerView) = revision == view.revision
+internal fun RestoreReview.matches(view: TrackerView) = binding === view.binding && binding.active && revision == view.revision
 
 @Composable
 internal fun recoveryReview(owner: TrackerOwner, view: TrackerView): () -> Unit {
-    val state = viewModel<ReviewSession>()
+    val state = viewModel<ReviewSession>(key = "review-" + view.binding.nonce)
     val app = LocalContext.current.applicationContext
     val picker = rememberLauncherForActivityResult(remember { LocalBackup() }) {
         state.selected(it, app, owner)

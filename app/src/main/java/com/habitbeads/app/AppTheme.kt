@@ -130,14 +130,14 @@ fun HabitBeadsApp() {
     MaterialTheme(colorScheme = scheme) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             val view = state
-            if (view != null) {
+            if (view != null && view.binding.active) androidx.compose.runtime.key(view.binding.identity) {
                 HabitTrackerScreen(
                     owner = owner,
                     view = view,
                     themeChoice = view.theme,
-                    onThemeChoiceChange = { choice -> owner.submit { theme(choice) } },
+                    onThemeChoiceChange = { choice -> owner.submit(view.binding) { theme(choice) } },
                     showBeadNumbers = view.numbers,
-                    onShowBeadNumbersChange = { enabled -> owner.submit { numbers(enabled) } },
+                    onShowBeadNumbersChange = { enabled -> owner.submit(view.binding) { numbers(enabled) } },
                     premiumUnlocked = view.premium
                 )
             } else if (error == null) {
