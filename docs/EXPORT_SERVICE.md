@@ -1,3 +1,13 @@
+# Milestone 7 — interruption and rapid regression passed on isolated branch
+
+[Run 51879041094](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51879041094) at 25b40f7915a47ba217d2c59de2ab64c4f87dc129 passed both API 33 jobs including assembly, unit tests, lint, schema comparison and 28 connected cases. [Selected log lines](export-gates.log). Temporary interruption evidence 17885121962 and rapid evidence 17884214269 contain test results only. Both ordinary APK digests were 8b4673aaa13cd9d244721260f967d4af6ba83278745c73f9609fe05c1d6f0b36.
+
+The ordinary launcher exposed Export and Reset after scrolling at 360 x 752 dp and font scale 1.3. Reset cancellation preserved the synthetic database. The local Downloads picker rotated before Android killed the background app. Returning a selection reported an unverified backup and left zero bytes. The temporary checkout added an unexported provider for short content and denied reopen and deterministic pauses after eight bytes and inside verification. During each pause the driver rotated, backgrounded and killed the app using am kill. New PIDs reported an unverified file, with eight and 581 bytes respectively. Room rows, history, revision and simulated free preferences matched. Explicit retry succeeded. This tests saved-task recovery, not task removal, force-stop, power failure or third-party providers.
+
+Run 51877700510 reproduced two persisted moves from a single 75 px drag on 122 px rows. HabitNameCell now uses half the measured height instead of 32 raw pixels. Final rapid checks covered draft rotation, 20,000 historical entries, tap bursts, cap, decrement, one reorder and cold relaunch. The driver can repeat a gesture only if no movement is visible. Earlier runs 51874263983 and 51875307275 exposed automation timing and shell kill limitations. Run 51876369422 passed interruption before the drag fix.
+
+Next verify a signed build 57 in-place update to this exact ordinary binary on disposable fixtures. Leave main isolated until update checks pass. Verify any integrated artifact separately. No phone, purchase or release activity.
+
 # Milestone 7 — picker candidate, awaiting update gate
 
 [Source 0eb4997](https://github.com/lfx3142000/habit-bead-portrait-app/commit/0eb499749730770a412a68f4f764d2183fdfbee8). [Run 51873040773](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51873040773) at cc97e1f8c6a6bc928bc275ba3b14646cf0b1f781 passed debug assembly, JVM tests, lint, schema comparison, 28 API 33 connected tests and the launcher driver. Evidence artifact 17883195973 contains test results, no installable APK. Earlier driver runs matched multiple dates and missed launcher focus respectively. The final driver targets today and wakes the disposable AVD.

@@ -1,0 +1,32 @@
+8b4673aaa13cd9d244721260f967d4af6ba83278745c73f9609fe05c1d6f0b36  app/build/outputs/apk/debug/app-debug.apk
+Finished 28 tests on emulator-5554 - 13
+config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+PASS narrow reset cancellation
+Confirmed dead 7491
+New PID 8373
+picker output size 0
+PASS picker no replay, stores unchanged
+short output size 0
+PASS short no replay, stores unchanged
+deny output size 0
+PASS deny no replay, stores unchanged
+Paused write
+Confirmed dead 9322
+New PID 9627
+write output size 8
+PASS write no replay, stores unchanged
+Paused verify
+Confirmed dead 9779
+New PID 10120
+verify output size 581
+PASS verify no replay, stores unchanged
+PASS explicit recovery
+8b4673aaa13cd9d244721260f967d4af6ba83278745c73f9609fe05c1d6f0b36  app/build/outputs/apk/debug/app-debug.apk
+Finished 28 tests on emulator-5554 - 13
+PASS draft add, cancel, back, destructive dialogs, cold discard and single edit
+20k entries launcherToSnapshotMs=1726 nineTapsMs=1565 drainWithFenceMs=704 sixCapTapsWithFenceMs=1451
+Row movement 918 796
+after-drag [(1, 'Grape', 1, 1, 1, 21)] [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', None), (2, 'Stretch', 'Quick daily movement', None), (4, 'SmokeHabit', 'KeepMe', 3), (3, 'Read', 'At least a few pages', None)] 20002 [(3, 3), (4, 8)] 10878e1053046a58357a1a3d09b52bd0d9447bafd33239808255b46fe3dd6ac5
+config: mcc310-mnc260-en-rUS-ldltr-sw360dp-w360dp-h752dp-normal-long-notround-nowidecg-lowdr-port-notnight-xxhdpi-finger-keysexposed-qwerty-navhidden-nonav-2328x1080-v33
+cold [(1, 'Grape', 1, 1, 1, 21)] [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', None), (2, 'Stretch', 'Quick daily movement', None), (4, 'SmokeHabit', 'KeepMe', 3), (3, 'Read', 'At least a few pages', None)] 20002 [(3, 3), (4, 8)] 10878e1053046a58357a1a3d09b52bd0d9447bafd33239808255b46fe3dd6ac5
+PASS pending taps, rotation, cap, decrement, reorder, notes, settings, goals and cold history
