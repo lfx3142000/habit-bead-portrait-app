@@ -518,7 +518,7 @@ class CandidateRepositoryTest {
 
     private suspend fun checkLocal(owner: TrackerOwner, bytes: ByteArray, paid: Boolean) {
         val incoming = BackupCodec.encode(sampleReview().copy(habits=emptyList(), entries=emptyList()))
-        val target = java.io.File(context.noBackupFilesDir, "$file.hbsf")
+        val target = java.io.File(isolated.noBackupFilesDir, "$file.hbsf")
         try {
             val request = owner.prepareSafety { incoming.inputStream() }
             assertFalse(request.review.replacementAllowed)
@@ -533,7 +533,7 @@ class CandidateRepositoryTest {
     @Test fun noOverwriteOrStaleSafety() = fixture {
         session {
             val owner = TrackerOwner(isolated) { this }
-            val target = java.io.File(context.noBackupFilesDir, "$file.hbsf")
+            val target = java.io.File(isolated.noBackupFilesDir, "$file.hbsf")
             val source = BackupCodec.encode(state().toBackup())
             target.writeBytes(source)
             try {
