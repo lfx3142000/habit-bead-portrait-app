@@ -11,9 +11,16 @@ from pathlib import Path
 
 
 def start():
+    shell("input","keyevent","KEYCODE_WAKEUP")
+    shell("wm","dismiss-keyguard")
     shell("am", "start", "-W", "-a", "android.intent.action.MAIN", "-c",
           "android.intent.category.LAUNCHER", "-n", PACKAGE + "/com.habitbeads.app.MainActivity")
-    find("Habit Beads")
+    try:
+        find("Habit Beads")
+    except AssertionError:
+        print("Foreground", shell("dumpsys","window").split("mCurrentFocus=")[-1].splitlines()[0][:120])
+        print("App alive", bool(shell("ps","-A").count(PACKAGE)))
+        raise
 
 
 def options():
@@ -85,6 +92,7 @@ def write(path, data):
 assert adb("emu","avd","name").decode().splitlines()[0].strip() == "portraitSmoke"
 assert not shell("pm","list","packages",PACKAGE)
 assert b"Success" in adb("install","app/build/outputs/apk/debug/app-debug.apk")
+shell("settings","put","system","screen_off_timeout","1800000")
 shell("wm","density","360")
 time.sleep(2)
 start()
