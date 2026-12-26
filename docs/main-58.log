@@ -1,0 +1,47 @@
+Job 160403219061
+main.zip: OK
+ae77b79bfd4ccf449bb518960b55083702b1a268ea2a4725022c95ad9a4bc121  stable.apk
+8b4673aaa13cd9d244721260f967d4af6ba83278745c73f9609fe05c1d6f0b36  next.apk
+Signer #1 certificate SHA-256 digest: f21d623809f14410a5df8b0a73b90771f060a385646d09bfcd055bc9f72496e5
+Signer #1 certificate SHA-256 digest: f21d623809f14410a5df8b0a73b90771f060a385646d09bfcd055bc9f72496e5
+Installed com.habitbeads.portrait 1057 10174
+Installed com.habitbeads.portrait 1058 10174
+PASS signed update and two cancellation paths archived-simulated
+Found Backup verified [(417, 1056)]
+PASS local export, ordered active rows, history, preferences and cold restart archived-simulated
+
+Job 160403219249
+main.zip: OK
+ae77b79bfd4ccf449bb518960b55083702b1a268ea2a4725022c95ad9a4bc121  stable.apk
+8b4673aaa13cd9d244721260f967d4af6ba83278745c73f9609fe05c1d6f0b36  next.apk
+Signer #1 certificate SHA-256 digest: f21d623809f14410a5df8b0a73b90771f060a385646d09bfcd055bc9f72496e5
+Signer #1 certificate SHA-256 digest: f21d623809f14410a5df8b0a73b90771f060a385646d09bfcd055bc9f72496e5
+Installed com.habitbeads.portrait 1057 10174
+Installed com.habitbeads.portrait 1058 10174
+PASS signed update and two cancellation paths archived-free
+Found Backup verified [(417, 1056)]
+PASS local export, ordered active rows, history, preferences and cold restart archived-free
+
+Job 160403219271
+main.zip: OK
+ae77b79bfd4ccf449bb518960b55083702b1a268ea2a4725022c95ad9a4bc121  stable.apk
+8b4673aaa13cd9d244721260f967d4af6ba83278745c73f9609fe05c1d6f0b36  next.apk
+Signer #1 certificate SHA-256 digest: f21d623809f14410a5df8b0a73b90771f060a385646d09bfcd055bc9f72496e5
+Signer #1 certificate SHA-256 digest: f21d623809f14410a5df8b0a73b90771f060a385646d09bfcd055bc9f72496e5
+Installed com.habitbeads.portrait 1057 10174
+Installed com.habitbeads.portrait 1058 10174
+PASS signed update and two cancellation paths simulated
+Found Backup verified [(417, 1074)]
+PASS local export, ordered active rows, history, preferences and cold restart simulated
+
+Job 160403219284
+main.zip: OK
+ae77b79bfd4ccf449bb518960b55083702b1a268ea2a4725022c95ad9a4bc121  stable.apk
+8b4673aaa13cd9d244721260f967d4af6ba83278745c73f9609fe05c1d6f0b36  next.apk
+Signer #1 certificate SHA-256 digest: f21d623809f14410a5df8b0a73b90771f060a385646d09bfcd055bc9f72496e5
+Signer #1 certificate SHA-256 digest: f21d623809f14410a5df8b0a73b90771f060a385646d09bfcd055bc9f72496e5
+Installed com.habitbeads.portrait 1057 10174
+Installed com.habitbeads.portrait 1058 10174
+PASS signed update and two cancellation paths free
+Found Backup verified [(417, 1074)]
+PASS local export, ordered active rows, history, preferences and cold restart free

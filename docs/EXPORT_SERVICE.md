@@ -1,3 +1,13 @@
+# Milestone 7 — signed main debug build 58 verified
+
+Supersedes the integration holds below. [Candidate verification](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51880646238) rebuilt ordinary source 25b40f7 and reproduced the pinned digest. [Main dfe5274](https://github.com/lfx3142000/habit-bead-portrait-app/commit/dfe52745e0f282676d5cd46ca3196fbaa2de388f) includes only the eight app and Android test files. [Main CI](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51881595941) passed debug build, unit tests and lint. [Independent signed upgrade run](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51881980060) at aa40343 downloaded the exact main artifact 17885457942 and original 57 artifact 17879518480. [Selected logs](main-58.log).
+
+- Build 58 ZIP SHA-256 0d1a8cb5eacff75fa7c0903aa5f7f04192eea0aaadc82607b421ed61c46d6147
+- Build 58 APK SHA-256 8b4673aaa13cd9d244721260f967d4af6ba83278745c73f9609fe05c1d6f0b36
+- Build 57 APK SHA-256 ae77b79bfd4ccf449bb518960b55083702b1a268ea2a4725022c95ad9a4bc121
+
+All four API 33 jobs verified matching debug signer, package, unchanged UID and version 1057 to 1058 using adb install -r. Manifest permissions matched. Manifest and DEX scans found no temporary provider or pause marker. BackupAction contains no direct log or persistent grant calls. Disposable populated and archived-only databases each ran with synthetic free and simulated premium preferences. After creating fixtures on 57, no database files were replaced during upgrade. Warning and picker cancellation, real local Downloads export, independent ordered JSON checks, cold launch, exact SQLite rows including revision and byte-identical preferences passed. No hardware, third-party provider, live billing or restore verification. No publication.
+
 # Milestone 7 — interruption and rapid regression passed on isolated branch
 
 [Run 51879041094](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51879041094) at 25b40f7915a47ba217d2c59de2ab64c4f87dc129 passed both API 33 jobs including assembly, unit tests, lint, schema comparison and 28 connected cases. [Selected log lines](export-gates.log). Temporary interruption evidence 17885121962 and rapid evidence 17884214269 contain test results only. Both ordinary APK digests were 8b4673aaa13cd9d244721260f967d4af6ba83278745c73f9609fe05c1d6f0b36.
