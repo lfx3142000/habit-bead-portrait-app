@@ -51,7 +51,7 @@ def export():
     path = "/sdcard/Download/" + name
     raw = adb("exec-out", "cat", path)
     assert b"premium" not in raw
-    shell("rm", path)
+    shell("mv", path, "/sdcard/Download/checked-"+str(time.time_ns())+".json")
     return json.loads(raw)
 
 
@@ -88,12 +88,19 @@ assert b"Success" in adb("install","app/build/outputs/apk/debug/app-debug.apk")
 shell("wm","density","360")
 time.sleep(2)
 start()
+from datetime import date
+today = date.fromisoformat(shell("date","+%F")).strftime("%a %-d")
 for i in range(2):
-    tap(find("Read today", rf"Read on .*: {i} beads\..*"))
+    tap(find("Read today", rf"Read on {today}: {i} beads\..*"))
 find("two", r"Read on .*: 2 beads\..*")
 before = snapshot()
 start()
 options()
+for value, orient in (("1","land"), ("0","port")):
+    shell("wm","user-rotation","lock",value)
+    time.sleep(2)
+    assert "-"+orient+"-" in shell("am","get-config").splitlines()[0]
+find("Export backup?")
 tap(find("Cancel"))
 options()
 picker()
