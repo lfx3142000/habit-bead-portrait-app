@@ -15,16 +15,47 @@ import java.util.UUID
 
 // Each identity owns a complete image. Only the tip can change. Advancing head
 // seals the former tip and binds its exact revision and digest to the new row.
-internal class Generation(val id: WorkingIdentity, val bytes: ByteArray, paid: Boolean) {
-    val revision = SafetyCodec.decode(bytes, paid).settings.revision
-    val digest = java.math.BigInteger(1, MessageDigest.getInstance("SHA-256").digest(bytes)).toString(16)
+internal class Generation private constructor(
+    val id: WorkingIdentity, val bytes: ByteArray, val revision: Long, private val digest: String
+) {
+    constructor(id: WorkingIdentity, bytes: ByteArray, paid: Boolean) :
+        this(id, bytes, SafetyCodec.decode(bytes, paid).settings.revision, hash(bytes))
+
     val key = "${id.epoch}|${id.generation}|$revision|$digest"
+
+    // Scoped to one leased ledger. Only memoize the deterministic HBSF validation
+    // result. Always reread and hash every byte, never trust a stored stamp.
+    class Verifier {
+        private class Proof(val id: WorkingIdentity, val digest: String, val paid: Boolean, val revision: Long)
+        private val proofs = mutableMapOf<Long, Proof>()
+
+        fun read(id: WorkingIdentity, bytes: ByteArray, paid: Boolean): Generation {
+            check(id.epoch in 1L..32L)
+            val digest = hash(bytes)
+            val previous = proofs[id.epoch]
+            val revision = if (previous != null && previous.id == id &&
+                previous.digest == digest && previous.paid == paid) {
+                previous.revision
+            } else {
+                SafetyCodec.decode(bytes, paid).settings.revision.also {
+                    proofs[id.epoch] = Proof(id, digest, paid, it)
+                }
+            }
+            return Generation(id, bytes, revision, digest)
+        }
+    }
+
+    companion object {
+        private fun hash(bytes: ByteArray) =
+            java.math.BigInteger(1, MessageDigest.getInstance("SHA-256").digest(bytes)).toString(16)
+    }
 }
 
 internal class Selection(val current: Generation, val rollback: Generation?)
 
 // Synchronous calls only. A platform SQLite transaction cannot cross coroutine threads.
 internal class ActivationLedger(private val context: Context, private val lease: WorkingLease) {
+    private val verifier = Generation.Verifier()
     private val root = context.noBackupFilesDir.canonicalFile
     private val folder = File(root, "activation-v1")
     private val path = File(folder, "selection.db")
@@ -111,7 +142,7 @@ internal class ActivationLedger(private val context: Context, private val lease:
                     }
                 }
                 rollback = tip
-                tip = Generation(id, out.toByteArray(), paid).also { check(it.key == rows.getString(3)) }
+                tip = verifier.read(id, out.toByteArray(), paid).also { check(it.key == rows.getString(3)) }
             }
         }
         db.rawQuery("SELECT count(*) FROM parts", null).use { check(it.moveToFirst() && it.getLong(0) == total.toLong()) }

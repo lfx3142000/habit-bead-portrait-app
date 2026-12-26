@@ -212,7 +212,8 @@ class AdoptionReliabilityTest {
 
     private suspend fun capacity() {
         if (phase == "full_initial") {
-            check(runCatching { setup() }.isFailure)
+            val failure = checkNotNull(runCatching { setup() }.exceptionOrNull())
+            if (!evidence("full").exists()) throw failure
             inspect()
         } else {
             setup()
@@ -232,6 +233,7 @@ class AdoptionReliabilityTest {
                 else check(owner.adjust(session,1,date,1))
             }
             check(result.isFailure && !session.active)
+            if (!evidence("full").exists()) throw checkNotNull(result.exceptionOrNull())
             arm("off")
             stored(listOf(initial,old), ids)
             verifyCapacity()

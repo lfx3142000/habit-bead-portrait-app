@@ -185,6 +185,25 @@ class ActivationTest {
         check(!file.exists())
     }
 
+    @Test fun warmLedgerRechecksAccessAndBytes() = fixture {
+        bootstrap(true)
+        val owner = open()
+        owner.confirm(owner.binding,owner.prepareImport(owner.binding) { input(6) })
+        val session = owner.binding
+        val bytes = owner.image(session)
+        val copy = bytes.copyOf()
+        bytes.fill(0)
+        assertArrayEquals(copy,owner.image(session))
+        check(prefs.edit().putBoolean("premium_unlocked",false).commit())
+        check(runCatching { owner.image(session) }.isFailure)
+        check(prefs.edit().putBoolean("premium_unlocked",true).commit())
+        assertArrayEquals(copy,owner.image(session))
+        sql("UPDATE parts SET data=zeroblob(length(data)) WHERE epoch=2")
+        check(runCatching { owner.image(session) }.isFailure)
+        check(runCatching { owner.adjust(session,1,date,1) }.isFailure)
+        owner.close()
+    }
+
     @Test fun processProbe() = runBlocking {
         if (sandbox == null) return@runBlocking
         val phase = checkNotNull(args.getString("phase"))

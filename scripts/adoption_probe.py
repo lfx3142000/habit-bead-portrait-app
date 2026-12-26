@@ -30,11 +30,13 @@ internal fun <T> capped(context: android.content.Context, db: android.database.s
     if (!root.name.startsWith("adoption-") || !arm.isFile) return block(false)
     val mode = arm.readText()
     if (!mode.startsWith("full_")) return block(false)
-    check(db.inTransaction() && db.path == java.io.File(root,"activation-v1/selection.db").path)
+    check(db.inTransaction())
+    check(java.io.File(db.path).canonicalFile == java.io.File(root,"activation-v1/selection.db").canonicalFile)
     val pages = android.database.DatabaseUtils.longForQuery(db,"PRAGMA page_count",null)
-    val page = db.pageSize
-    val limit = db.setMaximumSize((pages+1)*page)
-    check(limit == (pages+1)*page && limit < 8000000)
+    val page = android.database.DatabaseUtils.longForQuery(db,"PRAGMA page_size",null)
+    val max = android.database.DatabaseUtils.longForQuery(db,"PRAGMA max_page_count=" + (pages+1), null)
+    val limit = max*page
+    check(max == pages+1 && limit < 8000000) { "cap failed pages=$pages max=$max size=$page" }
     try {
         return block(mode == "full_edit")
     } catch (full: android.database.sqlite.SQLiteFullException) {
