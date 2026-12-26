@@ -166,7 +166,11 @@ config = shell("am","get-config").splitlines()[0]
 print(config)
 assert "-w360dp-" in config and float(shell("settings","get","system","font_scale")) == 1.3
 tap(find("Options"))
-shell("input","swipe","540","1590","540","610","600")
+find("Done")
+for _ in range(3):
+    shell("input","swipe","540","1460","540","800","600")
+    time.sleep(1)
+find("Export backup")
 tap(find("Erase all habits and restore defaults…"))
 find("Erase all habits and restore defaults?")
 tap(find("Cancel"))
