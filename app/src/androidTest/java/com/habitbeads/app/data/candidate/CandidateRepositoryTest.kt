@@ -28,7 +28,9 @@ import org.junit.runner.RunWith
 class CandidateRepositoryTest {
     private val inst = InstrumentationRegistry.getInstrumentation()
     private val context = inst.targetContext
-    private val file = "repository-" + UUID.randomUUID()
+    private val arguments = InstrumentationRegistry.getArguments()
+    private val sandbox = arguments.getString("catalogSandbox")?.let { UUID.fromString(it) }
+    private val file = "repository-" + (sandbox ?: UUID.randomUUID())
     private val prefs = context.getSharedPreferences(file, 0)
     private val privateRoot = java.io.File(context.noBackupFilesDir,file)
     private val isolated = object : ContextWrapper(context) {
@@ -685,5 +687,120 @@ class CandidateRepositoryTest {
             assertArrayEquals(before,safetyBytes())
             assertTrue(db.exists())
         }
+    }
+
+    @Test fun missingCatalogPreservesEvidence() = fixture {
+        session {
+            val first = sealCurrent(null,state().settings.revision)
+            val kept = privateRoot.listFiles()!!.single { it.extension == "hbsf" }
+            val bytes = kept.readBytes()
+            val db = java.io.File(privateRoot,"recovery-v1")
+            check(db.renameTo(java.io.File(privateRoot,"detached")))
+            numbers(true)
+            val revision = state().settings.revision
+            assertTrue(runCatching { sealCurrent(null,revision) }.isFailure)
+            assertTrue(runCatching { sealCurrent(first,revision) }.isFailure)
+            assertFalse(db.exists())
+            assertArrayEquals(bytes,kept.readBytes())
+        }
+    }
+
+    @Test fun missingImageAndDamagedCatalog() = fixture {
+        session {
+            val first = sealCurrent(null,state().settings.revision)
+            val kept = privateRoot.listFiles()!!.single { it.extension == "hbsf" }
+            val bytes = kept.readBytes()
+            val hidden = java.io.File(privateRoot,"detached")
+            check(kept.renameTo(hidden))
+            val catalog = RecoveryCatalog(isolated)
+            assertTrue(runCatching { catalog.latest() }.isFailure)
+            check(hidden.renameTo(kept))
+            assertEquals(first,catalog.latest())
+            val db = java.io.File(privateRoot,"recovery-v1/checkpoints.db")
+            db.writeBytes(ByteArray(4096) { 88 })
+            assertTrue(runCatching { catalog.latest() }.isFailure)
+            assertTrue(db.exists())
+            assertArrayEquals(bytes,kept.readBytes())
+        }
+    }
+
+    @Test fun catalogProcessProbe() = runBlocking {
+        if (sandbox == null) return@runBlocking
+        val phase = checkNotNull(arguments.getString("phase"))
+        val first = phase.startsWith("first_")
+        val mode = arguments.getString("mode")
+        val base = java.io.File(context.filesDir,"base-$sandbox")
+        val live = java.io.File(context.filesDir,"live-$sandbox")
+        val oldName = java.io.File(context.filesDir,"name-$sandbox")
+        val prefsFile = java.io.File(context.applicationInfo.dataDir,"shared_prefs/$file.xml")
+        val prefCopy = java.io.File(context.filesDir,"prefs-$sandbox")
+        fun images() = privateRoot.listFiles()!!.filter { it.extension == "hbsf" }
+        if (mode == "pause") {
+            check(prefs.edit().putBoolean("premium_unlocked",true).putString("other","sentinel").commit())
+            helper.createDatabase(file,1).use {
+                it.execSQL("""INSERT INTO habits VALUES
+                    (7,'Twin','A',-1234567,1,1,0,11,12),(41,'Twin','B',-1234567,1,0,1,13,14)""")
+                it.execSQL("INSERT INTO habit_entries VALUES(7,'2024-02-29',2,15),(41,'2023-01-01',8,16)")
+                it.execSQL("UPDATE sqlite_sequence SET seq=103 WHERE name='habits'")
+            }
+        }
+        session {
+            val owner = TrackerOwner(isolated) { this }
+            val catalog = RecoveryCatalog(isolated)
+            if (mode == "pause") {
+                setGoal(7,4)
+                val prior = if (first) null else {
+                    base.writeBytes(owner.safetyBytes())
+                    val token = owner.sealCurrent(null,state().settings.revision)
+                    oldName.writeText(images().single().name)
+                    token
+                }
+                owner.submit { adjust(7,date,1) }.join()
+                live.writeBytes(owner.safetyBytes())
+                prefCopy.writeBytes(prefsFile.readBytes())
+                java.io.File(privateRoot,"arm").writeText(phase.substringAfter('_'))
+                val attempt = runCatching { owner.sealCurrent(prior,state().settings.revision) }
+                if (phase == "append_full") {
+                    check((attempt.exceptionOrNull() as? android.system.ErrnoException)?.errno == android.system.OsConstants.ENOSPC)
+                    check(catalog.latest() == prior)
+                    assertArrayEquals(live.readBytes(),owner.safetyBytes())
+                    assertArrayEquals(base.readBytes(),java.io.File(privateRoot,oldName.readText()).readBytes())
+                    assertArrayEquals(prefCopy.readBytes(),prefsFile.readBytes())
+                    return@session
+                }
+                attempt.getOrThrow()
+                error("unexpected success")
+            }
+            check(mode == "inspect" || mode == "log")
+            val bytes = owner.safetyBytes()
+            assertArrayEquals(live.readBytes(),bytes)
+            assertArrayEquals(prefCopy.readBytes(),prefsFile.readBytes())
+            val data = SafetyCodec.decode(bytes,true)
+            assertEquals(103,data.sequence)
+            assertEquals(listOf(7,41),data.habits.map { it.id })
+            assertEquals(listOf(3,8),data.entries.map { it.count })
+            assertTrue(data.habits.last().isArchived)
+            if (!first) assertArrayEquals(base.readBytes(),java.io.File(privateRoot,oldName.readText()).readBytes())
+            val committed = phase.substringAfter('_') in listOf("committed","readback","returned")
+            val epoch = (if (first) 0L else 1L) + if (committed) 1L else 0L
+            val result = runCatching { catalog.latest() }
+            if (epoch == 0L) assertTrue(result.isFailure) else {
+                val revision = if (committed) data.settings.revision else SafetyCodec.decode(base.readBytes(),true).settings.revision
+                assertEquals(Checkpoint(epoch,revision), result.getOrThrow())
+            }
+            assertEquals(if (first) 1 else 2,images().size)
+            assertEquals(1,images().count { it.readBytes().contentEquals(bytes) })
+            if (mode == "log") {
+                owner.submit { adjust(7,date,1) }.join()
+                assertEquals(4,state().entries.single().count)
+                assertEquals(data.settings.revision+1,state().settings.revision)
+                assertArrayEquals(prefCopy.readBytes(),prefsFile.readBytes())
+                assertEquals(if (first) 1 else 2,images().size)
+            }
+            inst.sendStatus(2,android.os.Bundle().apply {
+                putString("proof","$phase epoch=$epoch pid=${android.os.Process.myPid()}")
+            })
+        }
+        Unit
     }
 }

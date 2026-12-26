@@ -111,7 +111,10 @@ internal class RecoveryCatalog(private val context: Context) {
         check(next.epoch in 1L..32L)
         check(root.usableSpace >= 32L * 1024 * 1024 + 4L * bytes.size)
         if (expected != null) check(latest() == expected)
-        else check(!folder.exists())
+        else {
+            // A missing catalog with surviving images is ambiguous, never a fresh install.
+            check(!folder.exists() && checkNotNull(root.list()).none { it.startsWith("seal-") })
+        }
         val image = "seal-${UUID.randomUUID()}.hbsf"
         verifyLocalImage(context,image,bytes,paid)
         syncDirectory(root)
