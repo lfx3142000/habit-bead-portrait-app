@@ -69,21 +69,8 @@ class WeeklyStripWidgetProvider : AppWidgetProvider() {
 
 class HabitWidgetActionReceiver : android.content.BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != WidgetActionAdd && intent.action != WidgetActionSubtract) return
-        val result = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                val habitId = intent.getIntExtra(WidgetExtraHabitId, -1)
-                if (habitId > 0) {
-                    val delta = if (intent.action == WidgetActionSubtract) -1 else 1
-                    val date = todayKey()
-                    DatabaseProvider.tracker(context).submit { adjust(habitId, date, delta) }.join()
-                    HabitWidgetUpdater.updateAll(context)
-                }
-            } finally {
-                result.finish()
-            }
-        }
+        // Unregistered legacy receiver. A bare habit ID cannot authorize a write.
+        return
     }
 }
 
@@ -253,7 +240,7 @@ class HabitWidgetConfigActivity : Activity() {
         setContentView(root)
 
         CoroutineScope(Dispatchers.IO).launch {
-            val habits = DatabaseProvider.tracker(this@HabitWidgetConfigActivity).snapshot().habits
+            val habits = DatabaseProvider.tracker(this@HabitWidgetConfigActivity).view.value?.habits ?: return@launch
             val names = habits.map { it.name }.ifEmpty { listOf("First habit") }
             val ids = habits.map { it.id }.ifEmpty { listOf(-1) }
             selectedHabitId = WidgetConfigStore.loadHabitId(this@HabitWidgetConfigActivity, widgetId)
@@ -306,7 +293,7 @@ private data class WidgetData(
 )
 
 private suspend fun loadWidgetData(context: Context): WidgetData {
-    val view = DatabaseProvider.tracker(context).snapshot()
+    val view = checkNotNull(DatabaseProvider.tracker(context).view.value)
     return WidgetData(
         habits = view.habits,
         counts = view.counts,
