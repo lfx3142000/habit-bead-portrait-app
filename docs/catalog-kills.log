@@ -1,0 +1,55 @@
+BUILD SUCCESSFUL in 1m 12s
+BUILD SUCCESSFUL in 23s
+BUILD SUCCESSFUL in 41s
+Finished 53 tests on emulator-5554 - 13
+BUILD SUCCESSFUL in 1m 1s
+DEAD first_presync 5606
+PASS first_presync epoch 0 restart PID 5700
+PASS first_presync epoch 0 restart PID 5756
+DEAD first_synced 5809
+PASS first_synced epoch 0 restart PID 5899
+PASS first_synced epoch 0 restart PID 6066
+DEAD first_verified 6147
+PASS first_verified epoch 0 restart PID 6231
+PASS first_verified epoch 0 restart PID 6279
+DEAD first_inserted 6325
+PASS first_inserted epoch 0 restart PID 6406
+PASS first_inserted epoch 0 restart PID 6466
+DEAD first_committed 6540
+PASS first_committed epoch 1 restart PID 6642
+PASS first_committed epoch 1 restart PID 6780
+DEAD first_readback 7034
+PASS first_readback epoch 1 restart PID 7174
+PASS first_readback epoch 1 restart PID 7220
+DEAD first_returned 7263
+PASS first_returned epoch 1 restart PID 7436
+PASS first_returned epoch 1 restart PID 7511
+DEAD first_directory 7552
+PASS first_directory epoch 0 restart PID 7617
+PASS first_directory epoch 0 restart PID 7657
+DEAD first_schema 7742
+PASS first_schema epoch 0 restart PID 7838
+PASS first_schema epoch 0 restart PID 7951
+DEAD append_presync 8067
+PASS append_presync epoch 1 restart PID 8361
+PASS append_presync epoch 1 restart PID 8518
+DEAD append_synced 8600
+PASS append_synced epoch 1 restart PID 8663
+PASS append_synced epoch 1 restart PID 8739
+DEAD append_verified 8783
+PASS append_verified epoch 1 restart PID 8855
+PASS append_verified epoch 1 restart PID 8896
+DEAD append_inserted 8944
+PASS append_inserted epoch 1 restart PID 9006
+PASS append_inserted epoch 1 restart PID 9048
+DEAD append_committed 9098
+PASS append_committed epoch 2 restart PID 9157
+PASS append_committed epoch 2 restart PID 9197
+DEAD append_readback 9237
+PASS append_readback epoch 2 restart PID 9294
+PASS append_readback epoch 2 restart PID 9338
+DEAD append_returned 9380
+PASS append_returned epoch 2 restart PID 9442
+PASS append_returned epoch 2 restart PID 9482
+PASS injected fsync ENOSPC
+PASS 16 terminations and 32 independent reopens
