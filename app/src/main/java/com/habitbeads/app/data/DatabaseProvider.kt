@@ -33,10 +33,10 @@ internal class TrackerView(data: CandidateState, val premium: Boolean, val bindi
 
 // One process-lifetime owner. Activity recreation must not cancel accepted writes.
 internal object DatabaseProvider {
-    @Volatile private var owner: TrackerOwner? = null
+    @Volatile private var owner: PortraitOwner? = null
 
-    fun tracker(context: Context): TrackerOwner = owner ?: synchronized(this) {
-        owner ?: TrackerOwner(context.applicationContext).also { owner = it }
+    fun tracker(context: Context): PortraitOwner = owner ?: synchronized(this) {
+        owner ?: PortraitOwner(context.applicationContext).also { owner = it }
     }
 }
 

@@ -79,19 +79,7 @@ internal class CandidateRepository private constructor(
             val clone = com.habitbeads.app.backup.reconstruct(context,image,paid)
             try {
                 val repo = CandidateRepository(clone,context,lease)
-                val changed = when (command) {
-                    is TrackerEdit.Add -> {
-                        repo.add(command.name,command.subtitle,command.color)
-                        true
-                    }
-                    is TrackerEdit.Rename -> repo.edit(command.id,command.name,command.subtitle,command.color)
-                    is TrackerEdit.Goal -> repo.setGoal(command.id,command.days)
-                    is TrackerEdit.Reorder -> repo.reorder(command.snapshot())
-                    is TrackerEdit.Theme -> repo.theme(command.choice)
-                    is TrackerEdit.Numbers -> repo.numbers(command.visible)
-                    is TrackerEdit.ArchiveConfirmed -> repo.archive(command.id)
-                    TrackerEdit.ResetConfirmed -> repo.resetToDefaults()
-                }
+                val changed = repo.applyEdit(command)
                 return if (changed) repo.safetyBytes() else null
             } finally { clone.close() }
         }
@@ -308,6 +296,20 @@ internal class CandidateRepository private constructor(
 
     suspend fun numbers(show: Boolean) = mutate {
         if (it.showBeadNumbers == show) null else it.copy(showBeadNumbers = show)
+    }
+
+    suspend fun applyEdit(command: TrackerEdit): Boolean = when (command) {
+        is TrackerEdit.Add -> {
+            add(command.name,command.subtitle,command.color)
+            true
+        }
+        is TrackerEdit.Rename -> edit(command.id,command.name,command.subtitle,command.color)
+        is TrackerEdit.Goal -> setGoal(command.id,command.days)
+        is TrackerEdit.Reorder -> reorder(command.snapshot())
+        is TrackerEdit.Theme -> theme(command.choice)
+        is TrackerEdit.Numbers -> numbers(command.visible)
+        is TrackerEdit.ArchiveConfirmed -> archive(command.id)
+        TrackerEdit.ResetConfirmed -> resetToDefaults()
     }
 
     suspend fun adjust(id: Int, date: String, delta: Int) = mutate { settings ->

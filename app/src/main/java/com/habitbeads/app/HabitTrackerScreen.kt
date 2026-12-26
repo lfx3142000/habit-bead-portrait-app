@@ -54,8 +54,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.compose.ui.graphics.toArgb
-import com.habitbeads.app.data.TrackerOwner
+import com.habitbeads.app.data.PortraitOwner
 import com.habitbeads.app.data.TrackerView
+import com.habitbeads.app.data.candidate.TrackerEdit
 import kotlinx.coroutines.delay
 
 private val AddButtonBlue = Color(0xFF3F6DDB)
@@ -65,7 +66,7 @@ private const val FreeHabitLimit = 5
 
 @Composable
 internal fun HabitTrackerScreen(
-    owner: TrackerOwner,
+    owner: PortraitOwner,
     view: TrackerView,
     themeChoice: AppThemeChoice,
     onThemeChoiceChange: (AppThemeChoice) -> Unit,
@@ -93,16 +94,9 @@ internal fun HabitTrackerScreen(
 
     fun moveHabit(fromIndex: Int, toIndex: Int) {
         if (fromIndex !in habits.indices || toIndex !in habits.indices) return
-        val id = habits[fromIndex].id
-        owner.submit(view.binding) {
-            val order = state().habits.map { it.id }.toMutableList()
-            val from = order.indexOf(id)
-            val to = from + (toIndex - fromIndex)
-            if (from >= 0 && to in order.indices) {
-                order.add(to, order.removeAt(from))
-                reorder(order)
-            }
-        }
+        val order = habits.map { it.id }.toMutableList()
+        order.add(toIndex, order.removeAt(fromIndex))
+        owner.edit(view, TrackerEdit.Reorder(order))
     }
 
 
@@ -158,10 +152,10 @@ internal fun HabitTrackerScreen(
                     onEditHabit = { editor.begin(view.binding, it, it.color) },
                     onMoveHabit = ::moveHabit,
                     onIncrement = { habit, day, _ ->
-                        owner.submit(view.binding) { adjust(habit.id, day.dateKey, 1) }
+                        owner.adjust(view, habit.id, day.dateKey, 1)
                     },
                     onDecrement = { habit, day, _ ->
-                        owner.submit(view.binding) { adjust(habit.id, day.dateKey, -1) }
+                        owner.adjust(view, habit.id, day.dateKey, -1)
                     }
                 )
             }
@@ -190,10 +184,8 @@ internal fun HabitTrackerScreen(
                 onDismiss = { editor.consume(draft) },
                 onConfirm = { name, subtitle, color ->
                     if (name.isNotBlank() && editor.consume(draft)) {
-                        owner.submit(view.binding) {
-                            if (habit == null) add(name.trim(), subtitle, color.toArgb())
-                            else edit(habit.id, name.trim(), subtitle, color.toArgb(), habit)
-                        }
+                        owner.edit(view, if (habit == null) TrackerEdit.Add(name.trim(), subtitle, color.toArgb())
+                            else TrackerEdit.Rename(habit.id, name.trim(), subtitle, color.toArgb()))
                     }
                 },
                 onPremiumRequested = {
@@ -210,10 +202,10 @@ internal fun HabitTrackerScreen(
         AlertDialog(
             onDismissRequest = { habitToDelete = null },
             title = { Text("Delete habit?") },
-            text = { Text("Delete ${habit.name} and its saved bead history? This cannot be undone.") },
+            text = { Text("Remove ${habit.name} and its history from this tracker? Its archived data stays on this device.") },
             confirmButton = {
                 TextButton(onClick = {
-                    owner.submit(view.binding) { archive(habit.id, habit) }
+                    if (habit in view.habits) owner.edit(view, TrackerEdit.ArchiveConfirmed(habit.id))
                     habitToDelete = null
                 }) { Text("Delete") }
             },
@@ -229,16 +221,20 @@ internal fun HabitTrackerScreen(
             days = days,
             counts = counts,
             goals = view.goals,
-            onGoal = { id, daysGoal -> owner.submit(view.binding) { setGoal(id, daysGoal) } },
+            onGoal = { id, daysGoal -> owner.edit(view, TrackerEdit.Goal(id, daysGoal)) },
             themeChoice = themeChoice,
             onThemeChoiceChange = onThemeChoiceChange,
             showBeadNumbers = showBeadNumbers,
             onShowBeadNumbersChange = onShowBeadNumbersChange,
             premiumUnlocked = premiumUnlocked,
             onPremiumRequested = { showPremiumDialog = true },
+            onBack = if (view.binding.identity.epoch > 1) ({
+                showOptionsDialog = false
+                requestReview(true)
+            }) else null,
             onReview = {
                 showOptionsDialog = false
-                requestReview()
+                requestReview(false)
             },
             onExport = {
                 showOptionsDialog = false
@@ -257,10 +253,10 @@ internal fun HabitTrackerScreen(
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
             title = { Text("Erase all habits and restore defaults?") },
-            text = { Text("This permanently deletes all your habits, bead history and weekly goals, then restores the default habits. You can’t undo this.") },
+            text = { Text("This removes all habits, bead history and weekly goals from this tracker and restores defaults. You can’t undo the reset. Separate retained trackers stay on this device.") },
             confirmButton = {
                 TextButton(onClick = {
-                    owner.submit(view.binding) { resetToDefaults() }
+                    owner.edit(view, TrackerEdit.ResetConfirmed)
                     showResetDialog = false
                 }) {
                     Text("Erase all habits", color = MaterialTheme.colorScheme.error)
@@ -464,6 +460,7 @@ private fun OptionsDialog(
     onShowBeadNumbersChange: (Boolean) -> Unit,
     premiumUnlocked: Boolean,
     onPremiumRequested: () -> Unit,
+    onBack: (() -> Unit)?,
     onReview: () -> Unit,
     onExport: () -> Unit,
     onReset: () -> Unit,
@@ -543,11 +540,12 @@ private fun OptionsDialog(
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("Build", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                     Text(buildLabel, style = MaterialTheme.typography.bodySmall)
-                    Text("Storage: local Room database", style = MaterialTheme.typography.bodySmall)
+                    Text("Stored on this device", style = MaterialTheme.typography.bodySmall)
                     Text("Long press a habit row and drag to reorder.", style = MaterialTheme.typography.bodySmall)
                 }
                 OutlinedButton(onClick = onExport) { Text("Export backup") }
                 OutlinedButton(onClick = onReview) { Text("Review backup") }
+                onBack?.let { OutlinedButton(onClick = it) { Text("Switch back") } }
                 OutlinedButton(onClick = onReset) { Text("Erase all habits and restore defaults…") }
             }
         },

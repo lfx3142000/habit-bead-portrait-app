@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
 import com.habitbeads.app.data.DatabaseProvider
+import com.habitbeads.app.data.candidate.TrackerEdit
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -119,6 +120,7 @@ fun HabitBeadsApp() {
     val context = LocalContext.current
     val owner = remember(context) { DatabaseProvider.tracker(context) }
     val state by owner.view.collectAsState()
+    val setup by owner.offer.collectAsState()
     val error by owner.error.collectAsState()
     val scheme = when (state?.theme ?: AppThemeChoice.Warm) {
         AppThemeChoice.Warm -> WarmColorScheme
@@ -130,20 +132,28 @@ fun HabitBeadsApp() {
     MaterialTheme(colorScheme = scheme) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             val view = state
-            if (view != null && view.binding.active) androidx.compose.runtime.key(view.binding.identity) {
+            if (view != null && view.binding.active) androidx.compose.runtime.key(view.binding.nonce) {
                 HabitTrackerScreen(
                     owner = owner,
                     view = view,
                     themeChoice = view.theme,
-                    onThemeChoiceChange = { choice -> owner.submit(view.binding) { theme(choice) } },
+                    onThemeChoiceChange = { choice -> owner.edit(view, TrackerEdit.Theme(choice)) },
                     showBeadNumbers = view.numbers,
-                    onShowBeadNumbersChange = { enabled -> owner.submit(view.binding) { numbers(enabled) } },
+                    onShowBeadNumbersChange = { enabled -> owner.edit(view, TrackerEdit.Numbers(enabled)) },
                     premiumUnlocked = view.premium
                 )
+            } else if (setup != null) {
+                setup?.let { offer ->
+                    SafeConfirmation("Finish setup?", offer.message + " " +
+                        "${offer.habits} active, ${offer.archived} archived, ${offer.dates} history records. No import will run.",
+                        "Finish setup", { owner.finishSetup(offer, false) }, { owner.finishSetup(offer, true) })
+                }
             } else if (error == null) {
                 LoadingHabitState()
             } else {
-                Text(error.orEmpty())
+                AlertDialog(onDismissRequest = {}, title = { Text("Tracker paused") },
+                    text = { Text(error.orEmpty()) },
+                    confirmButton = { TextButton(onClick = { owner.retry() }) { Text("Check again") } })
             }
             if (view != null && error != null) {
                 AlertDialog(

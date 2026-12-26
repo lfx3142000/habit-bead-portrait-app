@@ -353,6 +353,29 @@ class AdoptionReliabilityTest {
         check(prefs.all == mapOf("premium_unlocked" to true,"weekly_goal_1" to 7,"unrelated" to "unchanged"))
         stored(images,ids)
         status("reopened=4 accessBlockedThenRestored=exact ${memory()}")
+        val startBytes = file.length()
+        val edits = open()
+        val before = SafetyCodec.decode(images.last(), true)
+        val start = now()
+        val durations = List(8) { i ->
+            val t = now()
+            val command = if (i % 2 == 0) TrackerEdit.Goal(1, 4+i/2)
+                else TrackerEdit.Numbers(if (i%4 == 1) !before.settings.showBeadNumbers else before.settings.showBeadNumbers)
+            check(edits.edit(edits.binding, before.settings.revision+i, command))
+            now()-t
+        }
+        val total = now()-start
+        val after = edits.image(edits.binding)
+        val result = SafetyCodec.decode(after,true)
+        check(result.entries == before.entries && result.sequence == before.sequence)
+        check(result.habits.single().weeklyGoal == 7)
+        check(result.settings == before.settings.copy(revision=before.settings.revision+8))
+        edits.close()
+        val again = timed("editedReopen") { open() }
+        assertArrayEquals(after,again.image(again.binding))
+        again.close()
+        verifyOriginal()
+        status("metadata8Ms=$total eachMs=${durations.joinToString(",")} growthBytes=${file.length()-startBytes} ${memory()}")
     }
 
     // Bulk synthetic setup only. The actual boundary and timed taps always go

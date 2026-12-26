@@ -20,7 +20,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.habitbeads.app.backup.RestoreReview
 import com.habitbeads.app.backup.ReviewTotals
-import com.habitbeads.app.data.TrackerOwner
+import com.habitbeads.app.data.PortraitOwner
+import com.habitbeads.app.data.Preview
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import com.habitbeads.app.data.TrackerView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -40,18 +43,23 @@ private class LocalBackup : OpenDocument() {
         }
 }
 
-internal enum class ReviewStep { Idle, Warning, Picker, Reading, Invalid, Ready }
+internal enum class ReviewStep { Idle, Warning, Picker, Reading, Invalid, Ready, Confirm }
 
 internal class ReviewSession : ViewModel() {
     var step by mutableStateOf(ReviewStep.Idle)
         private set
-    var result by mutableStateOf<RestoreReview?>(null)
+    var result by mutableStateOf<Preview?>(null)
         private set
     private var job: Job? = null
     private var generation = 0L
+    private var requested: TrackerView? = null
+    private var owner: PortraitOwner? = null
 
-    fun request() {
-        if (step == ReviewStep.Idle) step = ReviewStep.Warning
+    fun request(tracker: PortraitOwner, v: TrackerView, undo: Boolean) {
+        if (step != ReviewStep.Idle || !v.binding.active) return
+        requested = v
+        owner = tracker
+        if (undo) read(tracker, v, null) else step = ReviewStep.Warning
     }
 
     fun choose(open: () -> Unit) {
@@ -64,33 +72,52 @@ internal class ReviewSession : ViewModel() {
         generation++
         job?.cancel()
         job = null
+        result?.let { owner?.cancel(it) }
         result = null
+        requested = null
+        owner = null
         step = ReviewStep.Idle
     }
 
-    fun selected(uri: Uri?, app: Context, owner: TrackerOwner) {
-        // A newly created process has no pending session, even for a redelivered result.
+    override fun onCleared() = close()
+
+    fun selected(uri: Uri?, app: Context) {
         if (step != ReviewStep.Picker) return
         if (uri == null) return close()
+        read(checkNotNull(owner), checkNotNull(requested)) {
+            require(uri.scheme == "content" && uri.authority in setOf(STORAGE, DOWNLOADS))
+            require(DocumentsContract.isDocumentUri(app, uri))
+            checkNotNull(app.contentResolver.openInputStream(uri))
+        }
+    }
+
+    private fun read(tracker: PortraitOwner, v: TrackerView, source: (() -> java.io.InputStream)?) {
         val token = generation
         step = ReviewStep.Reading
         job = viewModelScope.launch {
             try {
-                val review = owner.reviewBackup {
-                    require(uri.scheme == "content" && uri.authority in setOf(STORAGE, DOWNLOADS))
-                    require(DocumentsContract.isDocumentUri(app, uri))
-                    checkNotNull(app.contentResolver.openInputStream(uri))
-                }
+                val preview = tracker.preview(v, source)
                 if (generation == token) {
-                    result = review
+                    result = preview
                     step = ReviewStep.Ready
-                }
+                } else tracker.cancel(preview)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 if (generation == token) step = ReviewStep.Invalid
             }
         }
+    }
+
+    fun proceed(p: Preview) {
+        if (step == ReviewStep.Ready && result === p && p.allowed) step = ReviewStep.Confirm
+    }
+
+    fun commit(p: Preview) {
+        if (step != ReviewStep.Confirm || result !== p) return
+        result = null
+        owner?.confirm(p)
+        close()
     }
 }
 
@@ -115,59 +142,90 @@ private fun Totals(label: String, totals: ReviewTotals) {
 internal fun RestoreReview.matches(view: TrackerView) = binding === view.binding && binding.active && revision == view.revision
 
 @Composable
-internal fun recoveryReview(owner: TrackerOwner, view: TrackerView): () -> Unit {
+internal fun SafeConfirmation(title: String, message: String, label: String, cancel: () -> Unit, accept: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    AlertDialog(onDismissRequest = cancel,
+        title = { Text(title) },
+        text = { Text(message, Modifier.verticalScroll(rememberScrollState())) },
+        dismissButton = {
+            OutlinedButton(onClick = cancel, modifier = Modifier.focusRequester(focus)) { Text("Cancel") }
+            LaunchedEffect(focus) { focus.requestFocus() }
+        },
+        confirmButton = { TextButton(onClick = accept) { Text(label) } })
+}
+
+@Composable
+internal fun recoveryReview(owner: PortraitOwner, view: TrackerView): (Boolean) -> Unit {
     val state = viewModel<ReviewSession>(key = "review-" + view.binding.nonce)
     val app = LocalContext.current.applicationContext
     val picker = rememberLauncherForActivityResult(remember { LocalBackup() }) {
-        state.selected(it, app, owner)
+        state.selected(it, app)
     }
     val step = state.step
-    if (step != ReviewStep.Idle && step != ReviewStep.Picker) {
-        val review = state.result
+    val p = state.result
+    val valid = p != null && p.view.binding === view.binding && view.binding.active &&
+        p.view.revision == view.revision && p.view.premium == view.premium
+    val room = view.binding.identity.epoch < (if (p?.back == null) 31L else 32L)
+    if (step == ReviewStep.Confirm && p != null && valid && room) {
+        val undo = p.back != null
+        SafeConfirmation(if (undo) "Switch back?" else "Use this backup?",
+            (if (undo) "Your previous tracker will open. Your latest edits stay on this device."
+             else "This opens the reviewed copy, including its history, goals and display settings. " +
+                 if (p.comparison?.incoming?.habits == 0) "It has no habits." else "") +
+            " Switch back returns to the tracker you are leaving. Only the last pair is available here. " +
+            "Retained data includes archived history and takes up device space. Uninstalling or clearing data removes these copies. Export separately for safekeeping. " +
+            "This test version allows ${32L - view.binding.identity.epoch} more switches, including this one.",
+            if (undo) "Switch back" else "Use backup", state::close, { state.commit(p) })
+    } else if (step != ReviewStep.Idle && step != ReviewStep.Picker) {
+        val review = p?.comparison
         AlertDialog(
             onDismissRequest = state::close,
             title = { Text(when (step) {
                 ReviewStep.Warning -> "Review a backup?"
                 ReviewStep.Reading -> "Checking backup…"
-                ReviewStep.Ready -> "Backup comparison"
+                ReviewStep.Ready, ReviewStep.Confirm -> "Backup comparison"
                 else -> "Cannot review backup"
             }) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     when {
-                        step == ReviewStep.Warning -> Text("Choose a Habit Beads JSON file from local storage or Downloads. This only compares totals. Nothing will be replaced. Backups are unencrypted and may contain sensitive history. Other providers may sync files independently.")
-                        step == ReviewStep.Reading -> Text("Reading local data only.")
-                        review == null -> Text("Choose an accessible local Habit Beads JSON export up to 8 MiB. The file or current tracker could not be verified. Nothing was changed.")
-                        !review.matches(view) -> Text("Tracker changed. Close and select the file again.")
+                        step == ReviewStep.Warning -> Text("Choose a Habit Beads JSON export from local storage or Downloads. Unencrypted files may contain sensitive history. Other providers may sync files independently. You can compare before deciding.")
+                        step == ReviewStep.Reading -> Text("Checking local data.")
+                        p == null -> Text("Check local access, storage and file format. Select a Habit Beads export up to 8 MiB. Nothing was switched.")
+                        !valid -> Text("Tracker changed. Close and review again.")
                         else -> {
-                            Text("Read only · No changes made")
-                            Text("Exported ${review.sourceUtc}")
-                            Totals("Selected backup", review.incoming)
-                            HorizontalDivider()
-                            Totals("Current tracker", review.current)
-                            Text("Excluded locally: ${review.archived} archived habits and ${review.excludedEntries} history records.")
-                            Text(review.warning)
-                            Text("Recovery is disabled. A full safety file would also contain private archived and hidden history.")
+                            if (!room) Text("Switch limit reached. Keep this tracker and export separately.")
+                            if (!p.allowed) Text("This backup requires premium access.")
+                            if (review != null) {
+                                Text("Exported ${review.sourceUtc}")
+                                Totals("Selected backup", review.incoming)
+                                HorizontalDivider()
+                                Totals("Current tracker", review.current)
+                                Text("Kept locally with this tracker · ${review.archived} archived habits and ${review.excludedEntries} hidden records.")
+                            }
+                            p.back?.let { token ->
+                                Text("Previous tracker · ${token.next.active} active, ${token.next.archived} archived, ${token.next.records} history records")
+                                Text("Current tracker · ${token.current.active} active, ${token.current.archived} archived, ${token.current.records} history records")
+                            }
+                            Text("Switching keeps the current tracker on this device. No files will be changed.")
                         }
                     }
                 }
             },
             confirmButton = {
                 if (step == ReviewStep.Warning) {
-                    TextButton(onClick = {
-                        state.choose { picker.launch(arrayOf("application/json")) }
-                    }) { Text("Choose file") }
-                } else {
-                    TextButton(onClick = state::close) {
-                        Text(if (step == ReviewStep.Reading) "Cancel" else "Close")
-                    }
+                    TextButton(onClick = { state.choose { picker.launch(arrayOf("application/json")) } }) { Text("Choose file") }
+                } else if (p != null && valid && room && p.allowed) {
+                    TextButton(onClick = { state.proceed(p) }) { Text("Continue") }
                 }
             },
             dismissButton = {
-                if (step == ReviewStep.Warning) TextButton(onClick = state::close) { Text("Cancel") }
+                TextButton(onClick = state::close) {
+                    Text(if (step == ReviewStep.Invalid || step == ReviewStep.Ready) "Close" else "Cancel")
+                }
             }
         )
     }
-    return state::request
+    return { undo -> state.request(owner, view, undo) }
 }

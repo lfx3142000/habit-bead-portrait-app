@@ -12,7 +12,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.habitbeads.app.backup.BackupCodec
-import com.habitbeads.app.data.TrackerOwner
+import com.habitbeads.app.data.PortraitOwner
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.DigestInputStream
@@ -61,7 +61,7 @@ internal class ExportState(private val saved: SavedStateHandle) : ViewModel() {
         try { launch() } catch (_: Exception) { step = ExportStep.Failed }
     }
 
-    fun selected(uri: Uri?, resolver: ContentResolver, owner: TrackerOwner) {
+    fun selected(uri: Uri?, resolver: ContentResolver, owner: PortraitOwner, session: com.habitbeads.app.data.candidate.WorkingSession) {
         if (step != ExportStep.Picking) return
         if (uri == null) {
             saved["pending"] = false
@@ -72,8 +72,7 @@ internal class ExportState(private val saved: SavedStateHandle) : ViewModel() {
         viewModelScope.launch {
             try {
                 require(uri.scheme == ContentResolver.SCHEME_CONTENT)
-                val bytes = owner.exportBytes()
-                withContext(Dispatchers.IO) {
+                owner.export(session) { bytes ->
                     verifiedCopy(bytes, { checkNotNull(resolver.openOutputStream(uri, "wt")) },
                         { checkNotNull(resolver.openInputStream(uri)) })
                 }
@@ -89,11 +88,11 @@ internal class ExportState(private val saved: SavedStateHandle) : ViewModel() {
 }
 
 @Composable
-internal fun backupAction(owner: TrackerOwner, binding: com.habitbeads.app.data.candidate.WorkingSession): () -> Unit {
-    val state = viewModel<ExportState>(key = "export-" + binding.identity)
+internal fun backupAction(owner: PortraitOwner, binding: com.habitbeads.app.data.candidate.WorkingSession): () -> Unit {
+    val state = viewModel<ExportState>(key = "export-" + binding.nonce)
     val resolver = LocalContext.current.applicationContext.contentResolver
     val picker = rememberLauncherForActivityResult(CreateDocument("application/json")) {
-        state.selected(it, resolver, owner)
+        state.selected(it, resolver, owner, binding)
     }
     val step = state.step
     if (step != ExportStep.Idle && step != ExportStep.Picking) {

@@ -40,12 +40,12 @@ class OwnerProcessTest {
                 if (mode == "pause") {
                     check(!mark.exists() && !snapshot.exists())
                     expectedPrefs.writeBytes(legacy.readBytes())
-                    owner.submit(token) { setGoal(id,4) }.join()
-                    repeat(2) { owner.submit(token) { adjust(id,day,1) }.join() }
-                    val before = owner.snapshot()
+                    owner.edit(view, com.habitbeads.app.data.candidate.TrackerEdit.Goal(id,4)).join()
+                    repeat(2) { owner.adjust(view,id,day,1).join() }
+                    val before = checkNotNull(owner.view.value)
                     assertEquals(2,before.counts["$id:$day"])
-                    owner.sealCurrent(null,before.revision)
-                    snapshot.writeBytes(owner.safetyBytes())
+                    owner.sealCurrent(token,before.revision)
+                    snapshot.writeBytes(owner.safetyBytes(token))
                     identity.writeText(token.identity.toString() + "\n" + token.nonce)
                     // The rejected in-process contender must not disturb the OS lock.
                     val denied = runCatching {
@@ -66,7 +66,7 @@ class OwnerProcessTest {
                         check(bound.await(15,TimeUnit.SECONDS))
                         val response = File(app.filesDir,"owner-denied").readText()
                         check(response.toInt() != android.os.Process.myPid())
-                        assertArrayEquals(snapshot.readBytes(),owner.safetyBytes())
+                        assertArrayEquals(snapshot.readBytes(),owner.safetyBytes(token))
                         assertArrayEquals(expectedPrefs.readBytes(),legacy.readBytes())
                         mark.writeText("${android.os.Process.myPid()} $response")
                         kotlinx.coroutines.delay(60000L)
@@ -76,13 +76,13 @@ class OwnerProcessTest {
                     val ids = identity.readLines()
                     assertEquals(ids.first(),token.identity.toString())
                     assertNotEquals(ids.last(),token.nonce.toString())
-                    assertArrayEquals(snapshot.readBytes(),owner.safetyBytes())
+                    assertArrayEquals(snapshot.readBytes(),owner.safetyBytes(token))
                     val seal = RecoveryCatalog(app).latest()
                     assertEquals(view.revision,seal.revision)
                     assertEquals(4,view.goals[id])
                     assertEquals(2,view.counts["$id:$day"])
-                    owner.submit(token) { adjust(id,day,1) }.join()
-                    assertEquals(3,owner.snapshot().counts["$id:$day"])
+                    owner.adjust(view,id,day,1).join()
+                    assertEquals(3,checkNotNull(owner.view.value).counts["$id:$day"])
                     assertEquals(seal,RecoveryCatalog(app).latest())
                     assertArrayEquals(expectedPrefs.readBytes(),legacy.readBytes())
                     inst.sendStatus(2,android.os.Bundle().apply {

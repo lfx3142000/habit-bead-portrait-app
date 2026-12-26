@@ -1,5 +1,6 @@
 package com.habitbeads.app
 
+import kotlinx.coroutines.launch
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
@@ -81,7 +82,7 @@ class PendingTapTest {
                 check(initial.habits.map { it.id } == listOf(1, 2, 3, 4))
                 val entered = CompletableDeferred<Unit>()
                 val release = CompletableDeferred<Unit>()
-                owner.submit { entered.complete(Unit); release.await() }
+                launch { owner.export(initial.binding) { entered.complete(Unit); release.await() } }
                 entered.await()
                 val t = SystemClock.elapsedRealtime()
                 var elapsed: Long
@@ -92,14 +93,14 @@ class PendingTapTest {
                     val landscape = rotate(activity, false)
                     rotate(landscape, true)
                     assertSame(owner, DatabaseProvider.tracker(app))
-                    assertEquals(initial.counts, owner.snapshot().counts)
+                    assertEquals(initial.counts, checkNotNull(owner.view.value).counts)
                 } finally {
                     release.complete(Unit)
                 }
                 val drain = SystemClock.elapsedRealtime()
-                owner.submit {}.join()
+                owner.export(initial.binding) {}
                 val drained = SystemClock.elapsedRealtime() - drain
-                val state = owner.snapshot()
+                val state = checkNotNull(owner.view.value)
                 assertEquals(6, state.counts["4:${day.dateKey}"])
                 assertEquals(3, state.counts["3:${day.dateKey}"])
                 assertNull(owner.error.value)
@@ -108,9 +109,9 @@ class PendingTapTest {
                 val burst = SystemClock.elapsedRealtime()
                 repeat(6) { tap(again) }
                 inst.waitForIdleSync()
-                owner.submit {}.join()
+                owner.export(initial.binding) {}
                 val capped = SystemClock.elapsedRealtime() - burst
-                assertEquals(9, owner.snapshot().counts["4:${day.dateKey}"])
+                assertEquals(9, checkNotNull(owner.view.value).counts["4:${day.dateKey}"])
                 assertNull(owner.error.value)
                 val result = "20k entries launcherToSnapshotMs=$ready nineTapsMs=$elapsed " +
                     "drainWithFenceMs=$drained sixCapTapsWithFenceMs=$capped"
