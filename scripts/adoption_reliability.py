@@ -38,7 +38,7 @@ def interrupt(cmd,sandbox,phase):
     proc = subprocess.Popen(adb+cmd+["pause",component],stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT,text=True)
     marker = "files/proof-"+sandbox
-    for _ in range(90):
+    for _ in range(270):
         if proc.poll() is not None:
             raise AssertionError(proc.communicate()[0][-1800:])
         time.sleep(.4)
@@ -72,9 +72,22 @@ except Exception as exc:
     failures.append("scale")
     call("shell","am","force-stop",pkg)
 
+try:
+    cmd = command(str(uuid.uuid4()),"segments")
+    seen = set()
+    run(cmd,"segments","measure",seen)
+    call("shell","am","force-stop",pkg)
+    run(cmd,"segments","inspect",seen)
+    print("PASS segments ordinary build and fresh process")
+except Exception as exc:
+    print("FAILED segments",exc)
+    failures.append("segments")
+    call("shell","am","force-stop",pkg)
+
 install("probe")
 for phase in ("before","marker","directory","schema","first_part","transaction",
-              "committed","readback","first_open","full_initial","full_switch","full_edit"):
+              "committed","readback","first_open","full_initial","full_switch","full_edit",
+              "segment_before","segment_sealed","segment_tx","segment_done","segment_verified","full_segment"):
     sandbox = str(uuid.uuid4())
     cmd = command(sandbox,phase)
     seen = set()
@@ -91,4 +104,4 @@ for phase in ("before","marker","directory","schema","first_part","transaction",
         print("FAILED",phase,exc)
         failures.append(phase)
 assert not failures, failures
-print("PASS 9 terminations 18 reopens 3 SQLite limits 6 capacity reopens and ordinary scale test")
+print("PASS 14 terminations 28 reopens 4 SQLite limits 8 capacity reopens and ordinary scale + segmentation tests")

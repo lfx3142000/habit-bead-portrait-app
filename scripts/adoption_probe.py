@@ -57,30 +57,36 @@ def patch(name, pairs):
 
 
 patch("ActivationLedger.kt", [
+    ('next.append(db,expected,paid)', '''adoptionBarrier(context,"segment_before")
+                    next.append(db,expected,paid)
+                    adoptionBarrier(context,"segment_sealed")'''),
     ('check(!folder.exists() && marker.createNewFile())', '''adoptionBarrier(context,"before")
             check(!folder.exists() && marker.createNewFile())'''),
     ('check(folder.mkdir())\n            sync(root)', '''adoptionBarrier(context,"marker")
             check(folder.mkdir())
             sync(root)
             adoptionBarrier(context,"directory")'''),
-    ('db.version = 2\n                sync(folder)', '''db.version = 2
+    ('db.version = 3\n                sync(folder)', '''db.version = 3
                 sync(folder)
                 adoptionBarrier(context,"schema")'''),
     ('if (expected == null) check(next.id == lease.binding.identity)', '''capped(context,db) { forceGrowth ->
                 if (expected == null) check(next.id == lease.binding.identity)'''),
     ('arrayOf<Any>(epoch, offset / 65536, part))', '''arrayOf<Any>(epoch, offset / 65536, part))
                     if (offset == 0) adoptionBarrier(context,"first_part")'''),
-    ('db.setTransactionSuccessful()', '''adoptionBarrier(context,"transaction")
+    ('db.setTransactionSuccessful()', '''adoptionBarrier(context,"segment_tx")
+                adoptionBarrier(context,"transaction")
                 if (forceGrowth) {
                     db.execSQL("CREATE TABLE expansion(b BLOB)")
                     db.execSQL("INSERT INTO expansion VALUES(zeroblob(1048576))")
                 }
                 db.setTransactionSuccessful()
                 }'''),
-    ('sync(folder)\n        check(selected(paid).current.key == next.key)', '''adoptionBarrier(context,"committed")
+    ('sync(folder)\n        check(selected(paid).current.key == next.key)', '''adoptionBarrier(context,"segment_done")
+        adoptionBarrier(context,"committed")
         sync(folder)
         check(selected(paid).current.key == next.key)
-        adoptionBarrier(context,"readback")''')
+        adoptionBarrier(context,"readback")
+        adoptionBarrier(context,"segment_verified")''')
 ])
 patch("RecoveryOwner.kt", [
     ('RecoveryOwner(context, lease, ledger, selected.current)', '''adoptionBarrier(context,"first_open")

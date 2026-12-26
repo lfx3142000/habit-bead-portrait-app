@@ -63,16 +63,23 @@ internal class ActivationLedger(private val context: Context, private val lease:
                 db.execSQL("""CREATE TRIGGER live_changes BEFORE INSERT ON bead_changes
                     WHEN NOT EXISTS(SELECT 1 FROM head WHERE epoch=NEW.epoch AND stamp=NEW.prior)
                     BEGIN SELECT RAISE(ABORT,'stale'); END""")
-                for (table in listOf("generations","parts","bead_changes")) {
+                db.execSQL("""CREATE TABLE segment_parts(epoch INTEGER NOT NULL, revision INTEGER NOT NULL,
+                    prior TEXT NOT NULL, stamp TEXT NOT NULL, n INTEGER NOT NULL, data BLOB NOT NULL,
+                    PRIMARY KEY(epoch,revision,n))""")
+                db.execSQL("""CREATE TRIGGER live_segment BEFORE INSERT ON segment_parts
+                    WHEN NOT EXISTS(SELECT 1 FROM head h JOIN bead_changes b ON b.epoch=h.epoch
+                        WHERE h.epoch=NEW.epoch AND b.revision=NEW.revision AND b.prior=h.stamp AND b.stamp=NEW.prior)
+                    BEGIN SELECT RAISE(ABORT,'stale segment'); END""")
+                for (table in listOf("generations","parts","bead_changes","segment_parts")) {
                     for (op in listOf("UPDATE","DELETE")) {
                         db.execSQL("""CREATE TRIGGER protect_${table}_$op BEFORE $op ON $table
                             BEGIN SELECT RAISE(ABORT,'protected'); END""")
                     }
                 }
-                db.version = 2
+                db.version = 3
                 sync(folder)
             }
-            check(db.version == 2)
+            check(db.version == 3)
             db.rawQuery("PRAGMA integrity_check", null).use {
                 check(it.moveToFirst() && it.count == 1 && it.getString(0) == "ok")
             }
@@ -92,7 +99,8 @@ internal class ActivationLedger(private val context: Context, private val lease:
         var tip: Generation? = null
         var rollback: Generation? = null
         var total = 0
-        var changes = 0
+        var changes = 0L
+        var sealedParts = 0L
         db.rawQuery("SELECT epoch,uuid,prior,stamp FROM generations ORDER BY epoch", null).use { rows ->
             check(rows.count.toLong() == epoch)
             while (rows.moveToNext()) {
@@ -112,10 +120,12 @@ internal class ActivationLedger(private val context: Context, private val lease:
                 rollback = tip
                 tip = verifier.read(db,id,out.toByteArray(),paid,rows.getString(3),id.epoch == epoch)
                 changes += checkNotNull(tip).changeCount
+                sealedParts += checkNotNull(tip).sealedParts
             }
         }
         db.rawQuery("SELECT count(*) FROM parts", null).use { check(it.moveToFirst() && it.getLong(0) == total.toLong()) }
-        db.rawQuery("SELECT count(*) FROM bead_changes", null).use { check(it.moveToFirst() && it.getLong(0) == changes.toLong()) }
+        db.rawQuery("SELECT count(*) FROM bead_changes", null).use { check(it.moveToFirst() && it.getLong(0) == changes) }
+        db.rawQuery("SELECT count(*) FROM segment_parts", null).use { check(it.moveToFirst() && it.getLong(0) == sealedParts) }
         return Selection(checkNotNull(tip).also { check(it.key == stamp) }, rollback)
     }
 
@@ -126,7 +136,7 @@ internal class ActivationLedger(private val context: Context, private val lease:
 
     fun commit(expected: Generation?, next: Generation, paid: Boolean, checkActive: () -> Unit) {
         guard(paid)
-        check(root.usableSpace >= 32L * 1024 * 1024 + 4L * next.baseSize)
+        check(root.usableSpace >= 32L * 1024 * 1024 + 4L * next.baseSize) { "Insufficient private storage for safe logging" }
         check(next.id.epoch in 1L..32L)
         checkActive()
         open(expected == null).use { db ->
@@ -138,7 +148,7 @@ internal class ActivationLedger(private val context: Context, private val lease:
                 if (expected != null && next.id == expected.id) {
                     next.append(db,expected,paid)
                 } else {
-                    check(epoch == (expected?.id?.epoch ?: 0L) + 1 && next.changeCount == 0)
+                    check(epoch == (expected?.id?.epoch ?: 0L) + 1 && next.changeCount == 0L)
                     db.execSQL("INSERT INTO generations VALUES(?,?,?,?)",
                         arrayOf<Any>(epoch, next.id.generation.toString(), expected?.key ?: "initial", next.key))
                     val image = next.bytes

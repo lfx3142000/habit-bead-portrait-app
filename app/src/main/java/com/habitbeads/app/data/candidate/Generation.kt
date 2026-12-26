@@ -8,12 +8,15 @@ import com.habitbeads.app.backup.SafetyCopy
 import com.habitbeads.app.data.HabitEntryEntity
 import java.security.MessageDigest
 
-private const val MAX_CHANGES = 4096
+private const val SEGMENT = 4096
 private fun hash(bytes: ByteArray) =
     java.math.BigInteger(1, MessageDigest.getInstance("SHA-256").digest(bytes)).toString(16)
 
 private fun stamp(id: WorkingIdentity, revision: Long, digest: String) =
     "${id.epoch}|${id.generation}|$revision|$digest"
+
+private fun sealStamp(id: WorkingIdentity, revision: Long, prior: String, image: ByteArray) =
+    stamp(id,revision,hash("segment-v1|$prior|${hash(image)}".toByteArray()))
 
 private class Cell(val habit: Int, val date: String)
 private class Change(val revision: Long, val prior: String, val cell: Cell,
@@ -79,8 +82,9 @@ private class Projection(val copy: SafetyCopy) {
 
 internal class Generation private constructor(
     val id: WorkingIdentity, private val base: ByteArray, private val paid: Boolean,
-    private val baseRevision: Long, val key: String, private val log: List<Change>,
-    private val decoded: SafetyCopy?
+    private val baseRevision: Long, private val tail: String, private val log: List<Change>,
+    private val decoded: SafetyCopy?, private val completed: Long = 0L,
+    val sealedParts: Long = 0L
 ) {
     private constructor(id: WorkingIdentity, bytes: ByteArray, paid: Boolean, copy: SafetyCopy) :
         this(id,bytes,paid,copy.settings.revision,stamp(id,copy.settings.revision,hash(bytes)),emptyList(),copy)
@@ -88,7 +92,11 @@ internal class Generation private constructor(
         this(id,bytes,paid,SafetyCodec.decode(bytes,paid))
 
     val revision get() = baseRevision + log.size
-    val changeCount get() = log.size
+    val changeCount get() = completed + log.size
+    private val checkpoint by lazy {
+        if (log.size == SEGMENT) projection.image(revision,paid) else null
+    }
+    val key by lazy { checkpoint?.let { sealStamp(id,revision,tail,it) } ?: tail }
     val baseSize get() = base.size
     private val projection by lazy {
         Projection(decoded ?: SafetyCodec.decode(base,paid)).also { state -> log.forEach(state::apply) }
@@ -101,9 +109,9 @@ internal class Generation private constructor(
         val count = projection.count(cell)
         val after = (count + delta).coerceIn(0,9)
         if (after == count) return null
-        check(log.size < MAX_CHANGES && revision < Long.MAX_VALUE-1)
+        check(log.size < SEGMENT && revision < Long.MAX_VALUE-1) { "Revision capacity exhausted" }
         val change = Change(revision+1,key,cell,count,after,System.currentTimeMillis())
-        return Generation(id,base,paid,baseRevision,change.key(id),log+change,decoded).also {
+        return Generation(id,base,paid,baseRevision,change.key(id),log+change,decoded,completed,sealedParts).also {
             it.projection // enforce capacity and replay legality before any SQL
         }
     }
@@ -114,50 +122,107 @@ internal class Generation private constructor(
             expected.revision+1 == c.revision && revision == c.revision)
         db.execSQL("INSERT INTO bead_changes VALUES(?,?,?,?,?,?,?,?,?,?)",
             arrayOf<Any>(id.epoch,id.generation.toString(),c.revision,c.prior,c.cell.habit,c.cell.date,
-                c.was,c.after,c.time,key))
+                c.was,c.after,c.time,tail))
+        checkpoint?.let { image ->
+            for (n in image.indices step 65536) {
+                val part = image.copyOfRange(n, minOf(n+65536,image.size))
+                db.execSQL("INSERT INTO segment_parts VALUES(?,?,?,?,?,?)",
+                    arrayOf<Any>(id.epoch,revision,tail,key,n/65536,part))
+            }
+        }
     }
 
-    // Validate all bytes and chain links on each read. Keep one decoded active base
-    // and compact semantic replay results for sealed generations, scoped to the lease.
+    // Limit live replay memory to one segment. Never discard a committed row.
+    // A cached seal can skip semantic replay only after the full prefix has
+    // rehashed to its exact stamp under the same identity and access.
     class Verifier {
         private class Proof(val id: WorkingIdentity, val digest: String, val paid: Boolean,
-                            val baseRevision: Long, val tail: String)
+                            val original: Long, val anchor: Long, val anchorKey: String, val tail: String)
         private val proofs = mutableMapOf<Long,Proof>()
         private var active: Pair<Proof,SafetyCopy>? = null
+
+        private fun loadSeal(db: SQLiteDatabase, id: WorkingIdentity, revision: Long, prior: String): ByteArray {
+            val out = java.io.ByteArrayOutputStream()
+            var key: String? = null
+            db.rawQuery("""SELECT epoch,revision,prior,stamp,n,data FROM segment_parts
+                WHERE epoch=? AND revision=? ORDER BY n""", arrayOf(id.epoch.toString(),revision.toString())).use { c ->
+                while (c.moveToNext()) {
+                    check(c.number(0) == id.epoch && c.number(1) == revision && c.text(2) == prior)
+                    if (key == null) key = c.text(3)
+                    check(c.text(3) == key && c.number(4) == c.position.toLong())
+                    check(c.getType(5) == Cursor.FIELD_TYPE_BLOB)
+                    val bytes = c.getBlob(5)
+                    check(bytes.size in 1..65536 && out.size() <= BackupCodec.MAX_BYTES-bytes.size)
+                    check(c.isLast || bytes.size == 65536)
+                    out.write(bytes)
+                }
+            }
+            val image = out.toByteArray()
+            check(image.isNotEmpty() && key == sealStamp(id,revision,prior,image))
+            return image
+        }
 
         fun read(db: SQLiteDatabase, id: WorkingIdentity, bytes: ByteArray, paid: Boolean,
                  baseKey: String, current: Boolean): Generation {
             check(id.epoch in 1L..32L)
             val digest = hash(bytes)
             val prior = proofs[id.epoch]?.takeIf { it.id == id && it.digest == digest && it.paid == paid }
-            var copy = active?.takeIf { it.first === prior }?.second
-            if (prior == null || (current && copy == null)) copy = SafetyCodec.decode(bytes,paid)
-            val revision = copy?.settings?.revision ?: checkNotNull(prior).baseRevision
-            var tail = stamp(id,revision,digest)
-            check(tail == baseKey)
-            val log = mutableListOf<Change>()
-            db.rawQuery("""SELECT uuid,revision,prior,habit,day,was,afterCount,changedAt,stamp,epoch
-                FROM bead_changes WHERE epoch=? ORDER BY revision LIMIT ${MAX_CHANGES+1}""",
-                arrayOf(id.epoch.toString())).use { c ->
-                while (c.moveToNext()) {
-                    check(log.size < MAX_CHANGES && c.number(9) == id.epoch && c.text(0) == id.generation.toString())
-                    check(revision < Long.MAX_VALUE-log.size-1 && c.number(1) == revision+log.size+1)
-                    check(c.text(2) == tail && c.number(3) in 1L..Int.MAX_VALUE.toLong())
-                    check(c.number(5) in 0L..9L && c.number(6) in 0L..9L)
-                    val change = Change(c.number(1),tail,Cell(c.getInt(3),c.text(4)),
-                        c.getInt(5),c.getInt(6),c.number(7))
-                    BackupCodec.checkDate(change.cell.date)
-                    tail = change.key(id)
-                    check(tail == c.text(8))
-                    log.add(change)
+            var copy = if (prior == null) SafetyCodec.decode(bytes,paid) else null
+            val original = copy?.settings?.revision ?: checkNotNull(prior).original
+            var revision = original
+            var anchorKey = stamp(id,revision,digest)
+            check(anchorKey == baseKey)
+            var image = bytes
+            var parts = 0L
+            while (true) {
+                if (prior != null && revision == prior.anchor) {
+                    check(anchorKey == prior.anchorKey)
+                    copy = active?.takeIf { it.first === prior }?.second
                 }
+                val knownSeal = prior != null && revision < prior.anchor
+                var tail = anchorKey
+                val log = mutableListOf<Change>()
+                var count = 0
+                db.rawQuery("""SELECT uuid,revision,prior,habit,day,was,afterCount,changedAt,stamp,epoch
+                    FROM bead_changes WHERE epoch=? AND revision>? ORDER BY revision LIMIT $SEGMENT""",
+                    arrayOf(id.epoch.toString(),revision.toString())).use { c ->
+                    while (c.moveToNext()) {
+                        count++
+                        check(c.number(9) == id.epoch && c.text(0) == id.generation.toString())
+                        check(revision < Long.MAX_VALUE-count && c.number(1) == revision+count)
+                        check(c.text(2) == tail && c.number(3) in 1L..Int.MAX_VALUE.toLong())
+                        check(c.number(5) in 0L..9L && c.number(6) in 0L..9L)
+                        val change = Change(c.number(1),tail,Cell(c.getInt(3),c.text(4)),
+                            c.getInt(5),c.getInt(6),c.number(7))
+                        BackupCodec.checkDate(change.cell.date)
+                        tail = change.key(id)
+                        check(tail == c.text(8))
+                        if (!knownSeal) log.add(change)
+                    }
+                }
+                if (count == SEGMENT) {
+                    val next = loadSeal(db,id,revision+SEGMENT,tail)
+                    if (!knownSeal) {
+                        val state = Projection(copy ?: SafetyCodec.decode(image,paid))
+                        log.forEach(state::apply)
+                        check(state.image(revision+SEGMENT,paid).contentEquals(next))
+                        copy = SafetyCodec.decode(next,paid)
+                    }
+                    revision += SEGMENT
+                    anchorKey = sealStamp(id,revision,tail,next)
+                    image = next
+                    parts += (image.size+65535)/65536
+                    continue
+                }
+                check(!knownSeal)
+                if (current && copy == null) copy = SafetyCodec.decode(image,paid)
+                val result = Generation(id,image,paid,revision,tail,log,copy,revision-original,parts)
+                if (log.isNotEmpty() && prior?.tail != tail) result.projection
+                val verified = Proof(id,digest,paid,original,revision,anchorKey,tail)
+                proofs[id.epoch] = verified
+                if (current) active = verified to checkNotNull(copy)
+                return result
             }
-            val result = Generation(id,bytes,paid,revision,tail,log,copy)
-            if (log.isNotEmpty() && prior?.tail != tail) result.projection
-            val verified = Proof(id,digest,paid,revision,tail)
-            proofs[id.epoch] = verified
-            if (current) active = verified to checkNotNull(copy)
-            return result
         }
     }
 }

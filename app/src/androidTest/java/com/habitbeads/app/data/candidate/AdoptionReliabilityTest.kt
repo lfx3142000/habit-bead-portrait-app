@@ -35,7 +35,7 @@ class AdoptionReliabilityTest {
     private val xml = File(app.applicationInfo.dataDir, "shared_prefs/$name.xml")
     private fun evidence(label: String) = File(root, "test-$label")
     private val phase get() = checkNotNull(args.getString("phase"))
-    private val large get() = phase == "scale"
+    private val large get() = phase == "scale" || phase == "segments"
     private val rows get() = if (large) 20000 else 3000
     private val date = "2024-02-29"
     private val initial get() = evidence("old").readBytes()
@@ -103,7 +103,7 @@ class AdoptionReliabilityTest {
         evidence("old").writeBytes(image)
         check(owner.sealCurrent(first,20) == Checkpoint(2,20))
         check(image.size > 65536)
-        if (phase != "full_switch" && phase != "full_edit") arm(phase)
+        if (!phase.startsWith("segment") && phase !in listOf("full_switch","full_edit","full_segment")) arm(phase)
         timed("adopt") { owner.adopt(session,image,large) }
         check(!session.active && owner.view.value == null)
     }
@@ -349,8 +349,232 @@ class AdoptionReliabilityTest {
         status("reopened=4 accessBlockedThenRestored=exact ${memory()}")
     }
 
+    // Bulk synthetic setup only. The actual boundary and timed taps always go
+    // through the ordinary RecoveryOwner. No benchmark time includes this helper.
+    private fun prefix(from: Int, until: Int) {
+        check(from % 2 == 0 && until % 2 == 0 && until > from)
+        val uuid = evidence("secondId").readText()
+        SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.OPEN_READWRITE).use { db ->
+            var prior = db.rawQuery("SELECT stamp FROM head WHERE epoch=2",null).use {
+                check(it.moveToFirst())
+                it.getString(0)
+            }
+            db.beginTransaction()
+            try {
+                val insert = db.compileStatement("INSERT INTO bead_changes VALUES(2,?,?,?,1,?,?,?,?,?)")
+                val advance = db.compileStatement("UPDATE head SET stamp=? WHERE stamp=?")
+                try {
+                    for (i in from+1..until) {
+                        val was = if (i%2 == 1) 1 else 2
+                        val after = 3-was
+                        val time = 1700000000000L+i
+                        val body = "bead-v1|$prior|1|$date|$was|$after|$time"
+                        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(body.toByteArray())
+                        val stamp = "2|$uuid|${1+i}|" + java.math.BigInteger(1,digest).toString(16)
+                        insert.bindString(1,uuid)
+                        insert.bindLong(2,1L+i)
+                        insert.bindString(3,prior)
+                        insert.bindString(4,date)
+                        insert.bindLong(5,was.toLong())
+                        insert.bindLong(6,after.toLong())
+                        insert.bindLong(7,time)
+                        insert.bindString(8,stamp)
+                        insert.execute()
+                        advance.bindString(1,stamp)
+                        advance.bindString(2,prior)
+                        check(advance.executeUpdateDelete() == 1)
+                        prior = stamp
+                    }
+                } finally {
+                    insert.close()
+                    advance.close()
+                }
+                db.setTransactionSuccessful()
+            } finally { db.endTransaction() }
+        }
+    }
+
+    private suspend fun nearBoundary(): RecoveryOwner {
+        setup()
+        val owner = open()
+        val data = portable(rows)
+        owner.confirm(owner.binding, owner.prepareImport(owner.binding) { data.inputStream() })
+        evidence("secondId").writeText(owner.binding.identity.generation.toString())
+        evidence("second").writeBytes(owner.image(owner.binding))
+        owner.close()
+        prefix(0,4094)
+        val ready = timed("nearOpen") { open() }
+        val binding = ready.binding
+        check(binding.identity.epoch == 2L)
+        timed("tap4095") { check(ready.adjust(binding,1,date,1)) }
+        changedOnly(evidence("second").readBytes(),ready.image(binding),2,4095)
+        return ready
+    }
+
+    // Check immutable bases and all retained rows independently of the app's verifier.
+    private fun audit(changes: Int, current: ByteArray) {
+        val second = evidence("second").readBytes()
+        val uuid = evidence("secondId").readText()
+        SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.OPEN_READONLY).use { db ->
+            db.rawQuery("SELECT epoch,uuid FROM generations ORDER BY epoch",null).use {
+                check(it.count==2 && it.moveToFirst() && it.getString(1)==evidence("id").readText())
+                check(it.moveToNext() && it.getLong(0)==2L && it.getString(1)==uuid)
+            }
+            fun bytes(query: String): ByteArray {
+                val out = ByteArrayOutputStream()
+                db.rawQuery(query,null).use { c ->
+                    while (c.moveToNext()) out.write(c.getBlob(0))
+                }
+                return out.toByteArray()
+            }
+            assertArrayEquals(initial,bytes("SELECT data FROM parts WHERE epoch=1 ORDER BY n"))
+            assertArrayEquals(second,bytes("SELECT data FROM parts WHERE epoch=2 ORDER BY n"))
+            val base = SafetyCodec.decode(second,large)
+            fun exact(steps: Int, time: Long, count: Int): ByteArray {
+                val entries = base.entries.map {
+                    if (it.habitId == 1 && it.dateKey == date) it.copy(updatedAt=time,count=count) else it
+                }
+                return SafetyCodec.encode(SafetyCopy(base.settings.copy(revision=1L+steps),
+                    base.sequence,base.habits,entries),large)
+            }
+            var count = 1
+            var time = 0L
+            db.rawQuery("""SELECT epoch,uuid,revision,habit,day,was,afterCount,changedAt
+                FROM bead_changes ORDER BY revision""",null).use { c ->
+                check(c.count == changes)
+                while (c.moveToNext()) {
+                    val i = c.position+1
+                    check(c.getLong(0)==2L && c.getString(1)==uuid && c.getLong(2)==1L+i)
+                    check(c.getInt(3)==1 && c.getString(4)==date && c.getInt(5)==count)
+                    count = 3-count
+                    check(c.getInt(6)==count)
+                    time = c.getLong(7)
+                    if (i <= 4094 || i in 4121..8190) check(time == 1700000000000L+i)
+                    if (i%4096 == 0) {
+                        val image = bytes("SELECT data FROM segment_parts WHERE epoch=2 AND revision=${i+1} ORDER BY n")
+                        assertArrayEquals(exact(i,time,count),image)
+                    }
+                }
+            }
+            assertArrayEquals(exact(changes,time,count),current)
+            db.rawQuery("SELECT count(DISTINCT revision) FROM segment_parts",null).use {
+                check(it.moveToFirst() && it.getInt(0)==changes/4096)
+            }
+        }
+    }
+
+    private suspend fun inspectBoundary(changes: Int) {
+        arm("off")
+        val owner = timed("restart$changes") { open() }
+        check(owner.binding.identity == WorkingIdentity(UUID.fromString(evidence("secondId").readText()),2L))
+        val image = owner.image(owner.binding)
+        owner.close()
+        audit(changes,image)
+        verifyOriginal()
+        status("changes=$changes seals=${changes/4096} exact ${memory()}")
+    }
+
+    private suspend fun segmentMeasure() {
+        val owner = nearBoundary()
+        val session = owner.binding
+        timed("seal4096") { check(owner.adjust(session,1,date,-1)) }
+        check(owner.binding === session)
+        val start = now()
+        val elapsed = coroutineScope {
+            List(24) { i -> async(start=CoroutineStart.UNDISPATCHED) {
+                check(owner.adjust(session,1,date,if (i%2 == 0) 1 else -1))
+                now()-start
+            } }.awaitAll()
+        }
+        status("sustainedMs=${now()-start} completionMs=${elapsed.joinToString(",")} ${memory()}")
+        val image = owner.image(session)
+        owner.close()
+        audit(4120,image)
+        prefix(4120,8190)
+        val again = timed("nearSecondOpen") { open() }
+        val second = again.binding
+        check(second.identity == session.identity && second !== session)
+        check(runCatching { again.adjust(session,1,date,1) }.isFailure)
+        timed("tap8191") { check(again.adjust(second,1,date,1)) }
+        timed("seal8192") { check(again.adjust(second,1,date,-1)) }
+        timed("tap8193") { check(again.adjust(second,1,date,1)) }
+        val result = again.image(second)
+        again.close()
+        audit(8193,result)
+        verifyOriginal()
+        status("changes=8193 ledgerBytes=${file.length()} ${memory()}")
+    }
+
+    private suspend fun segmentFault() {
+        val ready = nearBoundary()
+        val session = ready.binding
+        arm(phase)
+        val failed = runCatching { ready.adjust(session,1,date,-1) }
+        if (phase != "full_segment") error("missing interruption: ${failed.exceptionOrNull()?.javaClass}")
+        check(failed.isFailure && !session.active)
+        if (!evidence("full").exists()) throw checkNotNull(failed.exceptionOrNull())
+        val observed = evidence("full").readText()
+        check(observed.startsWith("SQLITE_FULL "))
+        status("failure=$observed")
+        inspectBoundary(4095)
+    }
+
+    private suspend fun rejectDamage() {
+        // Only the closed synthetic ledger is damaged, after successful cold inspection.
+        fun sql(statement: String) {
+            SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.OPEN_READWRITE).use { it.execSQL(statement) }
+        }
+        check(runCatching { sql("DELETE FROM segment_parts") }.isFailure)
+        val saved = file.readBytes()
+        for (change in listOf(
+            "DELETE FROM segment_parts WHERE revision=4097 AND n=0",
+            "UPDATE segment_parts SET data=zeroblob(length(data)) WHERE revision=8193 AND n=1",
+            "UPDATE segment_parts SET prior='other' WHERE revision=4097",
+            "UPDATE segment_parts SET stamp='stale' WHERE revision=8193",
+            "UPDATE bead_changes SET changedAt=123 WHERE revision=8",
+            "UPDATE head SET stamp=(SELECT stamp FROM segment_parts WHERE revision=4097 LIMIT 1)"
+        )) {
+            sql("DROP TRIGGER protect_segment_parts_UPDATE")
+            sql("DROP TRIGGER protect_segment_parts_DELETE")
+            sql("DROP TRIGGER protect_bead_changes_UPDATE")
+            sql(change)
+            val attempt = runCatching { open() }
+            attempt.getOrNull()?.close()
+            check(attempt.isFailure) { change }
+            file.writeBytes(saved)
+        }
+        val again = open()
+        val token = again.prepareUndo(again.binding)
+        again.confirm(again.binding,token)
+        check(again.binding.identity.epoch == 3L)
+        assertArrayEquals(initial,again.image(again.binding))
+        again.confirm(again.binding,again.prepareUndo(again.binding))
+        check(again.binding.identity.epoch == 4L)
+        val edited = again.image(again.binding)
+        again.close()
+        check(SafetyCodec.decode(edited,true).settings.revision == 8194L)
+        val fresh = open()
+        assertArrayEquals(edited,fresh.image(fresh.binding))
+        fresh.close()
+        verifyOriginal()
+        status("damageRejected=6 undoRedoEpoch=4 retainedRevision=8194")
+    }
+
     @Test fun reliability() = runBlocking {
         if (sandbox == null) return@runBlocking
+        if (phase.startsWith("segment") || phase == "full_segment") {
+            when (args.getString("mode")) {
+                "measure" -> segmentMeasure()
+                "inspect" -> when (phase) {
+                    "segments" -> { inspectBoundary(8193); rejectDamage() }
+                    "segment_done","segment_verified" -> inspectBoundary(4096)
+                    else -> inspectBoundary(4095)
+                }
+                "capacity","pause" -> segmentFault()
+                else -> error("bad mode")
+            }
+            return@runBlocking
+        }
         when (args.getString("mode")) {
             "pause" -> {
                 setup()
