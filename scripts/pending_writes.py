@@ -230,11 +230,14 @@ def exercise():
     shell("input", "swipe", x, y, x, y, "850")
     bead(8)
     x, y = row()
-    shell("input", "draganddrop", str(x), str(y), str(x), str(y-105), "1500")
-    time.sleep(2)
-    bead(8)
-    moved = row()[1]
-    print("Row movement", y, moved)
+    for attempt in range(3):
+        shell("input", "draganddrop", str(x), str(y), str(x), str(y-105), "1500")
+        time.sleep(2)
+        bead(8)
+        moved = row()[1]
+        print("Row movement", y, moved)
+        if moved != y:
+            break
     assert moved < y, "Drag did not move the synthetic habit"
     screenshot("after-drag")
     frames = shell("dumpsys", "gfxinfo", PACKAGE)

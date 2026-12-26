@@ -123,7 +123,7 @@ def rotate():
 def kill():
     pid = shell("pidof",PACKAGE)
     assert pid.isdigit()
-    shell("run-as",PACKAGE,"kill","-9",pid)
+    shell("am","kill","--user","0",PACKAGE)
     time.sleep(2)
     assert not any(line.split()[1] == pid for line in shell("ps","-A").splitlines()[1:] if len(line.split())>1)
     print("Confirmed dead",pid)
