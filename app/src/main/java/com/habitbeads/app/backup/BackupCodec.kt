@@ -33,9 +33,9 @@ internal data class BackupPreferences(val theme: String, val showBeadNumbers: Bo
 
 internal object BackupCodec {
     private const val FORMAT = "com.habitbeads.portrait.backup"
-    private const val MAX_BYTES = 8 * 1024 * 1024
-    private const val MAX_HABITS = 100
-    private const val MAX_ENTRIES = 100_000
+    const val MAX_BYTES = 8 * 1024 * 1024
+    const val MAX_HABITS = 100
+    const val MAX_ENTRIES = 100_000
     private val datePattern = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")
     private val timestamp = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z")
     private val color = Regex("#[0-9A-Fa-f]{8}")

@@ -1,5 +1,7 @@
 package com.habitbeads.app.data
 
+import com.habitbeads.app.backup.BackupCodec
+import com.habitbeads.app.backup.toBackup
 import android.content.Context
 import androidx.compose.ui.graphics.Color
 import com.habitbeads.app.AppThemeChoice
@@ -36,16 +38,29 @@ internal object DatabaseProvider {
     }
 }
 
-internal class TrackerOwner(private val app: Context) {
+internal class TrackerOwner(
+    private val app: Context,
+    open: suspend () -> CandidateRepository = {
+        CandidateRepository.open(app, "habit_beads.db",
+            app.getSharedPreferences("habit_beads_preferences", Context.MODE_PRIVATE))
+    }
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val queue = Mutex()
     private val current = MutableStateFlow<TrackerView?>(null)
     val view = current.asStateFlow()
     private val problem = MutableStateFlow<String?>(null)
     val error = problem.asStateFlow()
-    private val repository = scope.async(Dispatchers.IO) {
-        CandidateRepository.open(app, "habit_beads.db",
-            app.getSharedPreferences("habit_beads_preferences", Context.MODE_PRIVATE))
+    private val repository = scope.async(Dispatchers.IO) { open() }
+
+    // Join the same FIFO mutex on Main as submit. Release it before CPU work.
+    suspend fun exportBytes(): ByteArray {
+        val data = withContext(Dispatchers.Main.immediate) {
+            queue.withLock {
+                withContext(Dispatchers.IO) { repository.await().exportState() }
+            }
+        }
+        return withContext(Dispatchers.Default) { BackupCodec.encode(data.toBackup()) }
     }
 
     init { submit {} }
