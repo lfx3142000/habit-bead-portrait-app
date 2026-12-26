@@ -32,12 +32,67 @@ internal class ActivationLedger(private val context: Context, private val lease:
         check(loadPremiumUnlocked(context) == paid)
     }
 
-    private fun open(first: Boolean): SQLiteDatabase {
+    // The marker used to be empty. Such trackers can open normally but have
+    // no evidence for resuming interrupted adoption. Never infer a repair.
+    private fun intent(): String {
+        check(marker.isFile && marker.canonicalFile == marker && marker.length() <= 256)
+        check(Os.lstat(marker.path).st_nlink == 1L)
+        return marker.readText()
+    }
+
+    private fun finishEnrollment(key: String) {
+        when (intent()) {
+            "", "$key\ncomplete" -> return
+            key -> java.io.FileOutputStream(marker,true).use {
+                it.write("\ncomplete".toByteArray())
+                it.fd.sync()
+            }
+            else -> error("Adoption identity changed")
+        }
+        check(intent() == "$key\ncomplete")
+    }
+
+    private fun emptySchema(db: SQLiteDatabase) {
+        for (table in listOf("head","generations","parts","bead_changes","segment_parts")) {
+            db.rawQuery("SELECT 1 FROM $table LIMIT 1",null).use { check(!it.moveToFirst()) }
+        }
+        val tables = setOf("head","generations","parts","bead_changes","segment_parts")
+        val triggers = setOf("live_changes","live_segment") + (tables-"head").flatMap {
+            listOf("protect_${it}_UPDATE","protect_${it}_DELETE")
+        }
+        db.rawQuery("SELECT name FROM sqlite_master WHERE type='trigger'",null).use { rows ->
+            val found = mutableSetOf<String>()
+            while (rows.moveToNext()) found.add(rows.getString(0))
+            check(found == triggers)
+        }
+    }
+
+    fun requirePending(key: String) {
+        lease.checkHeld()
+        check(intent() == key)
+        if (!folder.exists()) return
+        check(folder.canonicalFile == folder && folder.isDirectory)
+        val files = checkNotNull(folder.list()).toSet()
+        if (files.isEmpty()) return
+        check(path.name in files && files.all { it in setOf(path.name,path.name+"-journal",path.name+"-wal",path.name+"-shm") })
+        open(false).use { emptySchema(it) }
+    }
+
+    private fun open(first: Boolean, key: String? = null, resume: Boolean = false): SQLiteDatabase {
         if (first) {
-            check(!folder.exists() && marker.createNewFile())
-            sync(root)
-            check(folder.mkdir())
-            sync(root)
+            if (!resume) {
+                check(!folder.exists() && marker.createNewFile())
+                java.io.FileOutputStream(marker,true).use {
+                    it.write(checkNotNull(key).toByteArray())
+                    it.fd.sync()
+                }
+                sync(root)
+            } else check(intent() == key)
+            if (!folder.exists()) {
+                check(folder.mkdir())
+                sync(root)
+            }
+            check(checkNotNull(folder.list()).isEmpty())
         }
         check(marker.isFile && marker.canonicalFile == marker && folder.canonicalFile == folder)
         if (!first) {
@@ -107,6 +162,14 @@ internal class ActivationLedger(private val context: Context, private val lease:
                 val id = WorkingIdentity(UUID.fromString(rows.getString(1)), rows.getLong(0))
                 check(id.epoch == rows.position + 1L && (id.epoch != 1L || id == lease.binding.identity))
                 check(rows.getString(2) == (tip?.key ?: "initial"))
+                if (id.epoch == 1L) {
+                    val original = rows.getString(3)
+                    when (intent()) {
+                        "", "$original\ncomplete" -> Unit
+                        original -> check(epoch == 1L && stamp == original)
+                        else -> error("Mismatched enrollment")
+                    }
+                }
                 val out = ByteArrayOutputStream()
                 db.rawQuery("SELECT n,data FROM parts WHERE epoch=? ORDER BY n", arrayOf(id.epoch.toString())).use { parts ->
                     while (parts.moveToNext()) {
@@ -142,16 +205,25 @@ internal class ActivationLedger(private val context: Context, private val lease:
         }
     }
 
-    fun commit(expected: Generation?, next: Generation, paid: Boolean, checkActive: () -> Unit) {
+    fun commit(expected: Generation?, next: Generation, paid: Boolean, resume: Boolean = false, checkActive: () -> Unit) {
         guard(paid)
         check(root.usableSpace >= 32L * 1024 * 1024 + 4L * next.baseSize) { "Insufficient private storage for safe logging" }
         check(next.id.epoch in 1L..32L)
         checkActive()
-        open(expected == null).use { db ->
+        if (resume) {
+            check(expected == null)
+            requirePending(next.key)
+        }
+        if (expected != null && expected.id.epoch == 1L && intent() == expected.key) {
+            check(selected(paid).current.key == expected.key)
+            finishEnrollment(expected.key)
+        }
+        open(expected == null && (!resume || !path.exists()), next.key, resume).use { db ->
             db.beginTransaction()
             try {
                 if (expected == null) check(next.id == lease.binding.identity)
                 else check(read(db, paid).current.key == expected.key)
+                if (resume) emptySchema(db)
                 val epoch = next.id.epoch
                 if (expected != null && next.id == expected.id) {
                     next.append(db,expected,paid)
@@ -176,6 +248,7 @@ internal class ActivationLedger(private val context: Context, private val lease:
         }
         sync(folder)
         check(selected(paid).current.key == next.key)
+        if (expected == null) finishEnrollment(next.key)
     }
 
     companion object {

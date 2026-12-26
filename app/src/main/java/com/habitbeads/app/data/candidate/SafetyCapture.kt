@@ -21,19 +21,43 @@ private fun Cursor.int(i: Int): Int {
 
 private fun Cursor.flag(i: Int) = int(i).also { require(it in 0..1) } == 1
 
-private fun SupportSQLiteDatabase.captureRows(
-    sql: String, limit: Int, accept: (Cursor) -> Unit
-) {
-    query("$sql LIMIT ${limit + 1}").use { c ->
-        while (c.moveToNext()) {
-            require(c.position < limit)
-            accept(c)
-        }
-    }
-}
-
 internal fun SupportSQLiteDatabase.captureSafety(): SafetyCopy {
     require(version == 2 && inTransaction())
+    return readImage { query(it) }
+}
+
+// Inspection only. The owner lock excludes cooperating writers. A single read-only
+// connection must see one data version, the exact enrolled Room schema and digest.
+internal fun android.database.sqlite.SQLiteDatabase.originalImage(): SafetyCopy {
+    check(isReadOnly && version == 2)
+    fun changeToken() = rawQuery("PRAGMA data_version",null).use {
+        check(it.moveToFirst())
+        it.getLong(0)
+    }
+    val before = changeToken()
+    rawQuery("SELECT identity_hash FROM room_master_table WHERE id=42",null).use {
+        check(it.count == 1 && it.moveToFirst() && it.getString(0) == "e6fb4a9ce5be2e99b8327fbdfa1d520c")
+    }
+    rawQuery("PRAGMA integrity_check",null).use {
+        check(it.count == 1 && it.moveToFirst() && it.getString(0) == "ok")
+    }
+    rawQuery("PRAGMA foreign_key_check",null).use { check(!it.moveToFirst()) }
+    val copy = readImage { rawQuery(it,null) }
+    check(changeToken() == before)
+    return copy
+}
+
+private fun readImage(query: (String) -> Cursor): SafetyCopy {
+    fun captureRows(
+        sql: String, limit: Int, accept: (Cursor) -> Unit
+    ) {
+        query("$sql LIMIT ${limit + 1}").use { c ->
+            while (c.moveToNext()) {
+                require(c.position < limit)
+                accept(c)
+            }
+        }
+    }
     var sequence: Int? = null
     captureRows("SELECT seq FROM sqlite_sequence WHERE name='habits'", 1) { sequence = it.int(0) }
     val settings = mutableListOf<TrackerSettings>()

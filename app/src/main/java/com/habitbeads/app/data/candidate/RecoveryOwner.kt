@@ -27,7 +27,13 @@ internal class RecoveryOwner private constructor(
     private val ledger: ActivationLedger,
     initial: Generation
 ) {
-    class Confirmation internal constructor(val target: WorkingIdentity)
+    class Summary(val active: Int, val archived: Long, val records: Long)
+    class Confirmation internal constructor(val target: WorkingIdentity, val undo: Boolean,
+                                            val current: Summary, val next: Summary)
+    private suspend fun summary(db: CandidateDatabase): Summary {
+        val dao = db.candidateDao()
+        return Summary(dao.active().size,dao.archivedCount(),dao.historyCount())
+    }
     private class Pending(
         val token: Confirmation, val source: String, val target: Generation,
         val paid: Boolean, val rollback: String?
@@ -97,7 +103,7 @@ internal class RecoveryOwner private constructor(
         val target = Generation(WorkingIdentity(UUID.randomUUID(), epoch), bytes, paid)
         // Rebuild separately. Check both exact internal recapture and normalized portable meaning.
         val clone = reconstruct(context, bytes, paid)
-        try {
+        val incoming = try {
             if (portable != null) {
                 val state = clone.withTransaction {
                     CandidateState(clone.candidateDao().active(), clone.candidateDao().history(),
@@ -106,11 +112,13 @@ internal class RecoveryOwner private constructor(
                 val stamp = BackupCodec.decode(portable.inputStream()).exportedAt
                 check(BackupCodec.encode(state.toBackup().copy(exportedAt = stamp)).contentEquals(portable))
             }
+            summary(clone)
         } finally { clone.close() }
-        reconstruct(context, before.current.bytes, paid).close()
+        val original = reconstruct(context, before.current.bytes, paid)
+        val current = try { summary(original) } finally { original.close() }
         currentCoroutineContext().ensureActive()
         check(selected(paid).current.key == before.current.key)
-        return Confirmation(target.id).also {
+        return Confirmation(target.id,portable == null,current,incoming).also {
             pending = Pending(it, before.current.key, target, paid, before.rollback?.key)
         }
     }

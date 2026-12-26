@@ -90,6 +90,10 @@ for phase in ("before","marker","directory","schema","first_part","transaction",
         for _ in range(2):
             run(cmd,phase,"inspect",seen)
         print("PASS",phase,"two independent reopens")
+        if phase in ("marker","directory","schema","first_part","transaction","full_initial"):
+            run(cmd,phase,"repair",seen)
+            run(cmd,phase,"repaired",seen)
+            print("PASS",phase,"cancel, explicit resume and cold verification")
     except Exception as exc:
         call("shell","am","force-stop",pkg)
         print("FAILED",phase,exc)

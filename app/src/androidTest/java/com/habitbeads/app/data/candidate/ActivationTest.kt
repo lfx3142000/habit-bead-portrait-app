@@ -355,6 +355,94 @@ class ActivationTest {
         } finally { lease.release() }
     }
 
+    @Test fun missingCommittedSelectionNeverOffersOriginal() = fixture {
+        bootstrap()
+        val owner = open()
+        check((RecoveryEntry.review(isolated,name) as RecoveryEntry.Blocked).reason == RecoveryEntry.Reason.BUSY)
+        check(owner.adjust(owner.binding,1,date,1))
+        val saved = owner.image(owner.binding)
+        owner.close()
+        val held = File(root,"preserved")
+        check(file.renameTo(held))
+        check((RecoveryEntry.review(isolated,name) as RecoveryEntry.Blocked).reason == RecoveryEntry.Reason.UNKNOWN)
+        check(!file.exists() && held.isFile)
+        check(held.renameTo(file))
+        val ready = RecoveryEntry.review(isolated,name) as RecoveryEntry.Ready
+        assertArrayEquals(saved,ready.owner.image(ready.owner.binding))
+        ready.owner.close()
+    }
+
+    @Test fun pendingReviewRejectsChangedOriginalAndAccess() = fixture {
+        val repo = legacy()
+        val key = Generation(repo.binding.identity,repo.safetyBytes(),false).key
+        repo.close()
+        val marker = File(root,"activation-required")
+        check(marker.createNewFile())
+        marker.appendText(key)
+        val offer = RecoveryEntry.review(isolated,name) as RecoveryEntry.Offer
+        check(prefs.edit().putBoolean("premium_unlocked",true).commit())
+        check(runCatching { offer.confirm() }.isFailure)
+        check(prefs.edit().putBoolean("premium_unlocked",false).commit())
+        check(runCatching { offer.confirm() }.isFailure)
+        val other = RecoveryEntry.review(isolated,name) as RecoveryEntry.Offer
+        SQLiteDatabase.openDatabase(app.getDatabasePath(name).path,null,SQLiteDatabase.OPEN_READWRITE).use {
+            it.execSQL("UPDATE habits SET subtitle='changed' WHERE id=1")
+        }
+        check(runCatching { other.confirm() }.isFailure)
+        check((RecoveryEntry.review(isolated,name) as RecoveryEntry.Blocked).reason == RecoveryEntry.Reason.UNKNOWN)
+        check(!file.exists() && marker.readText() == key)
+    }
+
+    @Test fun cancelFirstDialogAndSwitchBack() = fixture {
+        bootstrap()
+        val owner = open()
+        val first = owner.binding
+        val scenario = androidx.test.core.app.ActivityScenario.launch(com.habitbeads.app.MainActivity::class.java)
+        try {
+            suspend fun choose(token: RecoveryOwner.Confirmation, action: String): Boolean {
+                val controller = RecoveryDialog(owner,owner.binding,token)
+                scenario.onActivity { activity ->
+                    val dialog = controller.show(activity)
+                    val cancel = dialog.getButton(android.content.DialogInterface.BUTTON_NEGATIVE)
+                    check(cancel.hasFocus() && cancel.text.toString() == "Cancel")
+                    when (action) {
+                        "cancel" -> cancel.performClick()
+                        "back" -> dialog.cancel()
+                        "accept" -> dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+                        "recreate" -> Unit
+                    }
+                }
+                if (action == "recreate") scenario.recreate()
+                return withTimeout(10000) { controller.finish() }
+            }
+            for (action in listOf("cancel","back","recreate")) {
+                val proposal = owner.prepareImport(first) { input() }
+                check(proposal.current.active == 1 && proposal.current.archived == 1L)
+                check(proposal.next.active == 2 && proposal.next.records == 1L)
+                check(!choose(proposal,action))
+                assertArrayEquals(original.readBytes(),owner.image(first))
+                check(runCatching { owner.confirm(first,proposal) }.isFailure)
+            }
+            check(choose(owner.prepareImport(first) { input() },"accept"))
+            val second = owner.binding
+            check(!first.active && second.identity.epoch == 2L)
+            check(owner.adjust(second,1,date,1))
+            val edited = owner.image(second)
+            check(!choose(owner.prepareUndo(second),"cancel"))
+            assertArrayEquals(edited,owner.image(second))
+            check(choose(owner.prepareUndo(second),"accept"))
+            assertArrayEquals(original.readBytes(),owner.image(owner.binding))
+            check(choose(owner.prepareUndo(owner.binding),"accept"))
+            owner.close()
+            val reopened = open()
+            assertArrayEquals(edited,reopened.image(reopened.binding))
+            reopened.close()
+        } finally {
+            owner.close()
+            scenario.close()
+        }
+    }
+
     @Test fun processProbe() = runBlocking {
         if (sandbox == null) return@runBlocking
         val phase = checkNotNull(args.getString("phase"))

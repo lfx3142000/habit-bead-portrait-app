@@ -62,7 +62,7 @@ patch("ActivationLedger.kt", [
                     adoptionBarrier(context,"segment_sealed")'''),
     ('check(!folder.exists() && marker.createNewFile())', '''adoptionBarrier(context,"before")
             check(!folder.exists() && marker.createNewFile())'''),
-    ('check(folder.mkdir())\n            sync(root)', '''adoptionBarrier(context,"marker")
+    ('check(folder.mkdir())\n                sync(root)', '''adoptionBarrier(context,"marker")
             check(folder.mkdir())
             sync(root)
             adoptionBarrier(context,"directory")'''),

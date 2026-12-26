@@ -341,6 +341,8 @@ class AdoptionReliabilityTest {
         // Even though epoch 4 is free-compatible, a protected Pro-only image bars access.
         check(prefs.edit().putBoolean("premium_unlocked",false).commit())
         check(runCatching { open() }.isFailure)
+        val unavailable = RecoveryEntry.review(isolated,name) as RecoveryEntry.Blocked
+        check(unavailable.reason == RecoveryEntry.Reason.ACCESS)
         check(runCatching { legacy() }.isFailure)
         stored(images,ids)
         check(prefs.edit().putBoolean("premium_unlocked",true).commit())
@@ -567,6 +569,30 @@ class AdoptionReliabilityTest {
         status("damageRejected=6 undoRedoEpoch=4 retainedRevision=8194")
     }
 
+    private suspend fun repairTest() {
+        val cancelled = RecoveryEntry.review(isolated,name) as RecoveryEntry.Offer
+        check(cancelled.habits == 2 && cancelled.archived == 1 && cancelled.dates == rows)
+        cancelled.cancel()
+        check(runCatching { cancelled.confirm() }.isFailure)
+        inspect()
+        val stale = RecoveryEntry.review(isolated,name) as RecoveryEntry.Offer
+        val approved = RecoveryEntry.review(isolated,name) as RecoveryEntry.Offer
+        approved.confirm()
+        check(runCatching { approved.confirm() }.isFailure)
+        check(runCatching { stale.confirm() }.isFailure)
+        repaired()
+    }
+
+    private suspend fun repaired() {
+        val ready = RecoveryEntry.review(isolated,name) as RecoveryEntry.Ready
+        val owner = ready.owner
+        check(owner.binding.identity == WorkingIdentity(UUID.fromString(evidence("id").readText()),1))
+        assertArrayEquals(initial,owner.image(owner.binding))
+        owner.close()
+        verifyOriginal()
+        status("explicitRepair=exact")
+    }
+
     @Test fun reliability() = runBlocking {
         if (sandbox == null) return@runBlocking
         if (phase.startsWith("segment") || phase == "full_segment") {
@@ -588,6 +614,8 @@ class AdoptionReliabilityTest {
                 open().close()
                 error("barrier not reached")
             }
+            "repair" -> repairTest()
+            "repaired" -> repaired()
             "capacity" -> capacity()
             "measure" -> scale()
             "inspect" -> when (phase) {

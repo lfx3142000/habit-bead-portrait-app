@@ -33,7 +33,7 @@ def patch(name, pairs):
 
 
 patch("RecoveryOwner.kt", [
-    ('return Confirmation(target.id)', 'barrier(context,"stage")\n        return Confirmation(target.id)')
+    ('return Confirmation(target.id,portable == null,current,incoming)', 'barrier(context,"stage")\n        return Confirmation(target.id,portable == null,current,incoming)')
 ])
 patch("ActivationLedger.kt", [
     ('next.append(db,expected,paid)', '''next.append(db,expected,paid)
