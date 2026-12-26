@@ -17,7 +17,7 @@ import kotlinx.coroutines.ensureActive
 internal data class Checkpoint(val epoch: Long, val revision: Long)
 
 internal class RecoveryCatalog(private val context: Context) {
-    private val root get() = context.noBackupFilesDir
+    private val root get() = context.noBackupFilesDir.canonicalFile
     private val folder get() = File(root, "recovery-v1")
     private val catalog get() = File(folder, "checkpoints.db")
     private val corruption = DatabaseErrorHandler {
