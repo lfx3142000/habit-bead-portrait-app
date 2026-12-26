@@ -37,7 +37,8 @@ internal class SafetyAttempt(
 internal suspend fun verifyLocalImage(context: Context, name: String, bytes: ByteArray, paid: Boolean) {
     require(name.matches(Regex("[a-zA-Z0-9_-]{1,64}\\.hbsf")))
     val path = File(context.noBackupFilesDir, name).absolutePath
-    val flags = OsConstants.O_NOFOLLOW or OsConstants.O_CLOEXEC
+    val flags = OsConstants.O_NOFOLLOW or
+        (if (android.os.Build.VERSION.SDK_INT >= 27) OsConstants.O_CLOEXEC else 0)
     var identity: android.system.StructStat? = null
     val checked = writeAndCheck(bytes, {
         val fd = Os.open(path, flags or OsConstants.O_CREAT or OsConstants.O_EXCL or OsConstants.O_WRONLY, 384)
