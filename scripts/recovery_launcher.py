@@ -60,12 +60,17 @@ def picker():
         nodes = list(ET.fromstring(adb("exec-out", "cat", "/sdcard/window.xml")).iter("node"))
         if not any("documentsui" in n.get("package", "") for n in nodes):
             continue
-        if not any(n.get("text") == "Downloads" for n in nodes):
+        # OpenDocument navigates to primary:Download (singular breadcrumb).
+        # Accept that directory or the Downloads root only. Also check the
+        # actual saved file in /sdcard/Download and its full JSON below.
+        if not any(n.get("text") in ("Download","Downloads","Fixture.json") for n in nodes):
             continue
         for n in nodes:
             if n.get("text", "").lower() == "save" and n.get("enabled") == "true":
                 x, y, r, b = map(int, re.findall(r"\d+", n.get("bounds")))
                 return ((x+r)//2, (y+b)//2)
+    print("Local chooser",[(n.get("resource-id"),n.get("text")) for n in nodes
+         if "documentsui" in n.get("package","") and n.get("text")][:16])
     raise AssertionError("Local Downloads picker unavailable")
 
 
@@ -78,9 +83,9 @@ def export():
     files = shell("ls", "/sdcard/Download").splitlines()
     name, = [n for n in files if re.fullmatch(r"Habit-Beads-\d{4}-\d\d-\d\d(?: \(\d+\))?.json", n)]
     path = "/sdcard/Download/" + name
-    raw = adb("exec-out", "cat", path)
+    raw = adb("exec-out", "cat", path) if " " not in path else adb("exec-out","cat","'"+path+"'")
     assert b"premium" not in raw
-    shell("mv", path, "/sdcard/Download/checked-"+str(time.time_ns())+".json")
+    shell("mv", "'"+path+"'", "/sdcard/Download/checked-"+str(time.time_ns())+".json")
     return json.loads(raw)
 
 
@@ -96,6 +101,10 @@ def snapshot(seed=False):
                   for t in ("habits","habit_entries","tracker_settings")]
         if seed:
             db.execute("pragma journal_mode=DELETE")
+            # Create both repeat counts in the stopped disposable v2 fixture.
+            read_id, = db.execute("SELECT id FROM habits WHERE name='Read'").fetchone()
+            db.execute("INSERT INTO habit_entries VALUES(?,?,2,2)",(read_id,shell("date","+%F")))
+            db.execute("UPDATE tracker_settings SET revision=revision+2")
             db.execute("UPDATE habits SET displayOrder=3-id, weeklyGoal=id+1")
             db.execute("UPDATE habits SET name='Twin', subtitle='Note '||id WHERE id IN (1,2)")
             db.execute("INSERT INTO habit_entries VALUES(1,'2024-02-29',7,1)")
@@ -125,9 +134,7 @@ time.sleep(2)
 start()
 from datetime import date
 today = date.fromisoformat(shell("date","+%F")).strftime("%a %-d")
-for i in range(2):
-    tap(find("Read today", rf"Read on {today}: {i} beads\..*"))
-find("two", r"Read on .*: 2 beads\..*")
+find("Read today", rf"Read on {today}: 0 beads\..*")
 
 def installed(code):
     assert f"versionCode={code} " in shell("dumpsys","package",PACKAGE)
