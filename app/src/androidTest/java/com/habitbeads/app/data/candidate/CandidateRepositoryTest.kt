@@ -758,7 +758,7 @@ class CandidateRepositoryTest {
                 owner.submit { adjust(7,date,1) }.join()
                 live.writeBytes(owner.safetyBytes())
                 prefCopy.writeBytes(prefsFile.readBytes())
-                java.io.File(privateRoot,"arm").writeText(phase.substringAfter('_'))
+                java.io.File(isolated.noBackupFilesDir,"arm").writeText(phase.substringAfter('_'))
                 val attempt = runCatching { owner.sealCurrent(prior,state().settings.revision) }
                 if (phase == "append_full") {
                     check((attempt.exceptionOrNull() as? android.system.ErrnoException)?.errno == android.system.OsConstants.ENOSPC)
