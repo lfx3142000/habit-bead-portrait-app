@@ -1,0 +1,9 @@
+2026-12-26T04:38:01.5499910Z Finished 38 tests on emulator-5554 - 13
+2026-12-26T04:39:23.9648992Z PASS confirmation and OpenDocument cancellation
+2026-12-26T04:39:40.5386502Z Found Cannot review backup [(498, 1011)]
+2026-12-26T04:40:00.2649732Z Found Backup comparison [(472, 447)]
+2026-12-26T04:40:02.6948305Z Found incoming [(460, 739)]
+2026-12-26T04:40:05.1119959Z Found current [(477, 1128)]
+2026-12-26T04:40:12.0435568Z Found Backup comparison [(472, 447)]
+2026-12-26T04:40:14.4963260Z PASS invalid, comparison and rotation
+2026-12-26T04:40:39.7246919Z PASS no replay after picker process death 7183 8702 unchanged files, tracker and preferences
