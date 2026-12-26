@@ -1,0 +1,87 @@
+populated job 160357784267
+Verified archive sha256:13395941193b0837128af780895d758c89e5bb4900e8ad6b6ef4a125fe280b3c
+416eb0730405b6a8d76900644b9f99469f3b24261893f61a43a5eb864833fe91  55.apk
+ae77b79bfd4ccf449bb518960b55083702b1a268ea2a4725022c95ad9a4bc121  app/build/outputs/apk/debug/app-debug.apk
+Signer #1 certificate SHA-256 digest: f21d623809f14410a5df8b0a73b90771f060a385646d09bfcd055bc9f72496e5
+Installed 1055 uid 10174
+SQLite verified before 1 c1b6373cc449554e9a4f02469c2b0b10
+before {'version': 1, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798243419244, 1798243419244), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798243419256, 1798243435251), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798243419570, 1798243419570), (4, 'SmokeHabit', '', -4755873, 1, 2, 0, 1798243452692, 1798243452692), (5, 'Read', '', -4755873, 1, 3, 0, 1798243478979, 1798243478979)], 'entries': [(3, '2026-12-26', 1, 1798243485332), (4, '2026-12-25', 1, 1798243465614), (4, '2026-12-26', 2, 1798243459354)]}
+Installed 1057 uid 10174
+SQLite verified interrupted 1 c1b6373cc449554e9a4f02469c2b0b10
+SQLite verified after 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+after {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798243419244, 1798243419244), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798243419256, 1798243435251), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798243419570, 1798243419570), (4, 'SmokeHabit', '', -4755873, 1, 2, 0, 1798243452692, 1798243452692), (5, 'Read', '', -4755873, 1, 3, 0, 1798243478979, 1798243478979)], 'entries': [(3, '2026-12-26', 1, 1798243485332), (4, '2026-12-25', 1, 1798243465614), (4, '2026-12-26', 2, 1798243459354)], 'goals': {1: None, 2: None, 3: 5, 4: 3, 5: None}, 'settings': [(1, 'Grape', 1, 1, 1, 1)]}
+SQLite verified cold 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+cold {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798243419244, 1798243419244), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798243419256, 1798243435251), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798243419570, 1798243419570), (4, 'SmokeHabit', '', -4755873, 1, 2, 0, 1798243452692, 1798243452692), (5, 'Read', '', -4755873, 1, 3, 0, 1798243478979, 1798243478979)], 'entries': [(3, '2026-12-26', 1, 1798243485332), (4, '2026-12-25', 1, 1798243465614), (4, '2026-12-26', 2, 1798243459354)], 'goals': {1: None, 2: None, 3: 5, 4: 3, 5: None}, 'settings': [(1, 'Grape', 1, 1, 1, 1)]}
+PASS signed upgrade and cold persistence populated
+SQLite verified edits 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+SQLite verified archived 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+SQLite verified reset 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+SQLite verified reset-cold 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+PASS editing, goal removal, archive, reset and unchanged legacy file
+
+archived only job 160357784177
+Verified archive sha256:13395941193b0837128af780895d758c89e5bb4900e8ad6b6ef4a125fe280b3c
+416eb0730405b6a8d76900644b9f99469f3b24261893f61a43a5eb864833fe91  55.apk
+ae77b79bfd4ccf449bb518960b55083702b1a268ea2a4725022c95ad9a4bc121  app/build/outputs/apk/debug/app-debug.apk
+Signer #1 certificate SHA-256 digest: f21d623809f14410a5df8b0a73b90771f060a385646d09bfcd055bc9f72496e5
+Installed 1055 uid 10174
+SQLite verified before 1 c1b6373cc449554e9a4f02469c2b0b10
+before {'version': 1, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 1, 1798243444289, 1798243484024), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798243444338, 1798243461687), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 1, 1798243444347, 1798243473033)], 'entries': []}
+Installed 1057 uid 10174
+SQLite verified interrupted 1 c1b6373cc449554e9a4f02469c2b0b10
+SQLite verified after 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+after {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 1, 1798243444289, 1798243484024), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798243444338, 1798243461687), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 1, 1798243444347, 1798243473033)], 'entries': [], 'goals': {1: None, 2: None, 3: None}, 'settings': [(1, 'Warm', 0, 1, 1, 1)]}
+SQLite verified cold 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+cold {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 1, 1798243444289, 1798243484024), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 1, 1798243444338, 1798243461687), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 1, 1798243444347, 1798243473033)], 'entries': [], 'goals': {1: None, 2: None, 3: None}, 'settings': [(1, 'Warm', 0, 1, 1, 1)]}
+PASS signed upgrade and cold persistence archived-only
+
+free job 160357784126
+Verified archive sha256:13395941193b0837128af780895d758c89e5bb4900e8ad6b6ef4a125fe280b3c
+416eb0730405b6a8d76900644b9f99469f3b24261893f61a43a5eb864833fe91  55.apk
+ae77b79bfd4ccf449bb518960b55083702b1a268ea2a4725022c95ad9a4bc121  app/build/outputs/apk/debug/app-debug.apk
+Signer #1 certificate SHA-256 digest: f21d623809f14410a5df8b0a73b90771f060a385646d09bfcd055bc9f72496e5
+Installed 1055 uid 10174
+SQLite verified v1 1 c1b6373cc449554e9a4f02469c2b0b10
+v1 {'version': 1, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798243421110, 1798243421110), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798243421126, 1798243421126), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798243421139, 1798243421139), (4, 'Fourth', '', -4755873, 1, 3, 0, 1798243445721, 1798243445721), (5, 'Fifth', '', -4755873, 1, 4, 0, 1798243459245, 1798243459245)], 'entries': [(5, '2026-12-25', 1, 1798243469933), (5, '2026-12-26', 2, 1798243466666)]}
+PREFS MATCH v1 63502806a9364425ce24544b30689f59ff46b853d24817ddc862ffb7b4eec17a
+Installed 1057 uid 10174
+SQLite verified after-cancel 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+after-cancel {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798243421110, 1798243421110), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798243421126, 1798243421126), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798243421139, 1798243421139), (4, 'Fourth', '', -4755873, 1, 3, 0, 1798243445721, 1798243445721), (5, 'Fifth', '', -4755873, 1, 4, 0, 1798243459245, 1798243459245)], 'entries': [(5, '2026-12-25', 1, 1798243469933), (5, '2026-12-26', 2, 1798243466666)], 'goals': {1: None, 2: None, 3: None, 4: None, 5: None}, 'settings': [(1, 'Warm', 0, 1, 1, 1)]}
+PREFS MATCH after-cancel 63502806a9364425ce24544b30689f59ff46b853d24817ddc862ffb7b4eec17a
+SQLite verified cold 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+cold {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798243421110, 1798243421110), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798243421126, 1798243421126), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798243421139, 1798243421139), (4, 'Fourth', '', -4755873, 1, 3, 0, 1798243445721, 1798243445721), (5, 'Fifth', '', -4755873, 1, 4, 0, 1798243459245, 1798243459245)], 'entries': [(5, '2026-12-25', 1, 1798243469933), (5, '2026-12-26', 2, 1798243466666)], 'goals': {1: None, 2: None, 3: None, 4: None, 5: None}, 'settings': [(1, 'Warm', 0, 1, 1, 1)]}
+PREFS MATCH cold 63502806a9364425ce24544b30689f59ff46b853d24817ddc862ffb7b4eec17a
+PASS upgrade, gate, full history, color, cancel and cold start
+SQLite verified reset 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+PREFS MATCH reset 63502806a9364425ce24544b30689f59ff46b853d24817ddc862ffb7b4eec17a
+SQLite verified post-reset 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+PREFS MATCH post-reset 63502806a9364425ce24544b30689f59ff46b853d24817ddc862ffb7b4eec17a
+PASS explicit disposable reset, relaunch and gate recheck 5
+
+simulated job 160357783852
+Verified archive sha256:13395941193b0837128af780895d758c89e5bb4900e8ad6b6ef4a125fe280b3c
+416eb0730405b6a8d76900644b9f99469f3b24261893f61a43a5eb864833fe91  55.apk
+ae77b79bfd4ccf449bb518960b55083702b1a268ea2a4725022c95ad9a4bc121  app/build/outputs/apk/debug/app-debug.apk
+Signer #1 certificate SHA-256 digest: f21d623809f14410a5df8b0a73b90771f060a385646d09bfcd055bc9f72496e5
+Installed 1055 uid 10174
+Selected red Sixth 34
+SQLite verified v1 1 c1b6373cc449554e9a4f02469c2b0b10
+v1 {'version': 1, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798243475299, 1798243475299), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798243475322, 1798243475322), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798243475340, 1798243475340), (4, 'Fourth', '', -4755873, 1, 3, 0, 1798243501509, 1798243501509), (5, 'Fifth', '', -4755873, 1, 4, 0, 1798243516025, 1798243516025), (6, 'Sixth', '', -14520737, 1, 5, 0, 1798243540330, 1798243540330)], 'entries': [(6, '2026-12-25', 1, 1798243552277), (6, '2026-12-26', 2, 1798243549276)]}
+PREFS MATCH v1 94a0c621d237d7dd98a7e3d1e96115b8f4ff78ceca5a3293e8992c2b2146c87f
+Installed 1057 uid 10174
+SQLite verified after-cancel 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+after-cancel {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798243475299, 1798243475299), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798243475322, 1798243475322), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798243475340, 1798243475340), (4, 'Fourth', '', -4755873, 1, 3, 0, 1798243501509, 1798243501509), (5, 'Fifth', '', -4755873, 1, 4, 0, 1798243516025, 1798243516025), (6, 'Sixth', '', -14520737, 1, 5, 0, 1798243540330, 1798243540330)], 'entries': [(6, '2026-12-25', 1, 1798243552277), (6, '2026-12-26', 2, 1798243549276)], 'goals': {1: None, 2: None, 3: None, 4: None, 5: None, 6: None}, 'settings': [(1, 'Warm', 0, 1, 1, 1)]}
+PREFS MATCH after-cancel 94a0c621d237d7dd98a7e3d1e96115b8f4ff78ceca5a3293e8992c2b2146c87f
+SQLite verified cold 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+cold {'version': 2, 'rows': [(1, 'Morning mobility and posture reset', 'Neck, shoulders, hips', -14189151, 1, 0, 0, 1798243475299, 1798243475299), (2, 'Stretch', 'Quick daily movement', -13984369, 1, 1, 0, 1798243475322, 1798243475322), (3, 'Read', 'At least a few pages', -4889226, 1, 2, 0, 1798243475340, 1798243475340), (4, 'Fourth', '', -4755873, 1, 3, 0, 1798243501509, 1798243501509), (5, 'Fifth', '', -4755873, 1, 4, 0, 1798243516025, 1798243516025), (6, 'Sixth', '', -14520737, 1, 5, 0, 1798243540330, 1798243540330)], 'entries': [(6, '2026-12-25', 1, 1798243552277), (6, '2026-12-26', 2, 1798243549276)], 'goals': {1: None, 2: None, 3: None, 4: None, 5: None, 6: None}, 'settings': [(1, 'Warm', 0, 1, 1, 1)]}
+PREFS MATCH cold 94a0c621d237d7dd98a7e3d1e96115b8f4ff78ceca5a3293e8992c2b2146c87f
+PASS upgrade, gate, full history, color, cancel and cold start
+Selected red Seventh 41
+SQLite verified seventh 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+PREFS MATCH seventh 94a0c621d237d7dd98a7e3d1e96115b8f4ff78ceca5a3293e8992c2b2146c87f
+SQLite verified reset 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+PREFS MATCH reset 94a0c621d237d7dd98a7e3d1e96115b8f4ff78ceca5a3293e8992c2b2146c87f
+Selected red NewSix 41
+SQLite verified post-reset 2 e6fb4a9ce5be2e99b8327fbdfa1d520c
+PREFS MATCH post-reset 94a0c621d237d7dd98a7e3d1e96115b8f4ff78ceca5a3293e8992c2b2146c87f
+PASS explicit disposable reset, relaunch and gate recheck 6

@@ -1,3 +1,17 @@
+# Milestone 6 — main debug build 57 verified
+
+Supersedes the integration holds below. [Main be243a3](https://github.com/lfx3142000/habit-bead-portrait-app/commit/be243a3e6eb13f44745b3bcaf37f5b956eb22302) contains only the 12 app, schema and Android test file changes from candidate 44743c2. The parent is 57f7434. Candidate drivers, probe scripts and evidence stay on this branch. No release was built.
+
+[Main CI 51867513072](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51867513072) passed assembly, debug JVM tests and lint. [Verification 51867896160](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51867896160) at 0d7770e downloaded artifact 17879518480 directly. It checked the main commit, run and archive digest and installed the extracted APK over original build 55 on four disposable API 33 emulators. [Selected job output](main-57.log). Evidence IDs in populated, archived-only, free and simulated order are 17881121127, 17880832203, 17881086413 and 17880678665.
+
+- Archive SHA-256 13395941193b0837128af780895d758c89e5bb4900e8ad6b6ef4a125fe280b3c
+- APK SHA-256 ae77b79bfd4ccf449bb518960b55083702b1a268ea2a4725022c95ad9a4bc121
+- Matching signer SHA-256 f21d623809f14410a5df8b0a73b90771f060a385646d09bfcd055bc9f72496e5
+
+All four passed through MainActivity with com.habitbeads.portrait and unchanged per-device UID, 1055 to 1057. Comparisons covered ordered rows including subtitles, duplicate names, archives, dated counts, goals, theme and numbers, cancellation, cold start and intentional absence of active habits. Free and simulated premium checked byte-identical preferences, custom color access, limits and disposable reset. Physical phone usability and Play purchases remain outside this check.
+
+[Candidate 51865144078](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51865144078) reproduced e30ac2d5e9dabc5ec2d08f83413785bf623d2df622fda72390c0ab137d7e82e1. Three jobs passed. Simulated premium preserved the six original rows but an additional color assertion compared separate fractional slider taps across layouts. [Corrected run 51866284812](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51866284812) passed using each displayed red value (34 and 41) and checking original rows. Earlier process interruption run 51856176706 used the same database migration source. No injected process kills repeated on build 57. Do not downgrade a migrated database to v1.
+
 # Milestone 6 — editor rotation and merge review
 
 Candidate only. [Editor source 6330aab](https://github.com/lfx3142000/habit-bead-portrait-app/commit/6330aab1e4b9c2e18dc6509ecb811168c74b857d) and [final driver 51655a3](https://github.com/lfx3142000/habit-bead-portrait-app/commit/51655a3ba03bcf863998f1eff45d9c4f569c3391). [Run 51863696075](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51863696075) passed assembly, JVM tests, lint, Room schema comparison, 22 connected tests and the separate pending-tap test. [Selected log lines](draft-rotation.log) and [temporary emulator evidence](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51863696075/artifacts/17878019739). Debug APK SHA-256 e30ac2d5e9dabc5ec2d08f83413785bf623d2df622fda72390c0ab137d7e82e1 was checked before launch.
