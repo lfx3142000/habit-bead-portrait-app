@@ -1,0 +1,23 @@
+# Milestone 8 · read-only review
+
+[Source 9e806ae](https://github.com/lfx3142000/habit-bead-portrait-app/commit/9e806aed90db60803329f88ac8f33d49c8aeec63) on backup-review-m8 descends from build 58. [Run 51883089535](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51883089535) passed debug assembly, JVM tests, lint, schema comparison and 31 API 33 connected tests. [Test evidence](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51883089535/artifacts/17886692334). PendingTapTest requires a separate driver and was excluded. The build 58 [export evidence](https://github.com/lfx3142000/habit-bead-portrait-app/blob/b1bb319ce516151cba20ab75f81f4532dbe37d8a/docs/EXPORT_SERVICE.md) covers the earlier export only.
+
+## Boundary
+
+Use TrackerOwner.reviewBackup on an initialized tracker with a one-shot factory for an explicitly selected stream. No picker, URI retention, account check, restore action or automatic invocation exists. BackupCodec reads and closes through the service on IO, bounded to 8 MiB plus a single overflow probe, 100 habits and 100,000 entries. Invalid input fails before capture. Callers must render safe generic errors and never log exception contents or paths. Cancellation of a blocking provider read may wait for IO.
+
+The owner orders capture behind earlier writes. One Room transaction reads active state, revision, archived count and count of excluded entries. The current active snapshot must also encode successfully. Fail closed on any error. Both private snapshots are reduced to immutable totals. Only the comparison survives, with source UTC time, habit count, habit-date pairs, total beads, goals, date bounds, theme, numbers and possible access conflicts. No reusable apply token or retained file contents. Any future apply flow must create a fresh review retaining its own immutable validated snapshot in memory and never reopen a changed source for that confirmation.
+
+Tests covered matching 100,000-entry snapshots (900,000 beads), refusal at 100,001 local entries, archived-only history, empty incoming, duplicate names, synthetic free and premium flags and unchanged active state, revision and preferences. Negative cases included duplicate keys, refs and habit-dates, orphan, invalid date, goal, count, color, version, malformed UTF-8, oversized bytes and injected premium state.
+
+## Required gates before replacement
+
+Replacement is always disabled. This supersedes any earlier suggestion that archive loss could be accepted. An active-only v1 file cannot protect tombstones, excluded entries or internal metadata. Refuse replacement until an independent, versioned safety-copy policy proves full recovery of every affected record and relationship. Include archive-only and excluded-history fixtures. Do not copy payment or entitlement state. Preserve duplicates and ordering. Never discard rows to meet limits.
+
+Over five habits or colors outside the built-in palettes and defaults are flagged independently on each side. The review does not authorize access. Before any future write, verify both incoming eligibility and safety-copy recoverability under actual local access, including downgrade scenarios. Block uncertain cases. Test 5/6/20 rows, custom colors, access changes while reviewing and byte-identical entitlement preferences.
+
+1. Capture revision R. Queue a bead, edit, archive, reorder, goal or theme change before confirmation. Drain the queue and compare R inside the final write transaction. Reject stale reviews without writes and require fresh review. Recheck access and safety-copy identity.
+2. Require a separately selected safety file, close and reopen it, verify exact contents and prove restoration on an isolated database. Test cancellation, denial, short writes, disk full and unsupported recovery formats. No writes to the live tracker on any failure.
+3. Default to Cancel. Require explicit replacement confirmation with both totals and a separate unmistakable empty-state warning. Test Back, duplicate taps, rotation and process death during selection, preview, safety copy and confirmation. Never resume automatically.
+4. Inject failure and process death after each destructive statement, before commit and immediately after commit. On restart require exact original state or exactly one complete replacement with revision R+1, intact unrelated preferences and no reseeding. Verify duplicate ID remapping and all history associations.
+5. Exercise actual local document selection, interruption, recovery and signed update on disposable devices before integration. No launcher, physical device, replacement, rollback, provider or signed-update verification was performed for this service-only checkpoint.
