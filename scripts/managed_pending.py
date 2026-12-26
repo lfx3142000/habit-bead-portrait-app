@@ -283,4 +283,6 @@ try:
     exercise()
 except Exception:
     screenshot("failure")
+    if (OUT / "latest.xml").exists():
+        print("Visible synthetic controls", [n.get("text") for n in ET.parse(OUT / "latest.xml").iter("node") if n.get("text")][:16])
     raise

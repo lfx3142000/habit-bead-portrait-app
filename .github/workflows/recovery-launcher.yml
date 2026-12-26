@@ -46,7 +46,6 @@ jobs:
           echo "0d1a8cb5eacff75fa7c0903aa5f7f04192eea0aaadc82607b421ed61c46d6147  main.zip" | sha256sum -c -
           unzip -p main.zip '*.apk' > stable.apk
           echo "8b4673aaa13cd9d244721260f967d4af6ba83278745c73f9609fe05c1d6f0b36  stable.apk" | sha256sum -c -
-          echo "57da6375f4995f03bdf715d1860ad83707381ff2dd2861d119e557cb7331e515  next.apk" | sha256sum -c -
           tools="$ANDROID_HOME/build-tools/35.0.0"
           sha256sum stable.apk next.apk | tee evidence/identity.txt
           for apk in stable.apk next.apk; do

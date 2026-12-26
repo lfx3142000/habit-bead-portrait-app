@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +49,10 @@ fun HabitNameCell(
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit
 ) {
+    // The gesture coroutine survives count, goal and settings changes. Use the
+    // displayed revision when the drag crosses the threshold.
+    val moveUp by rememberUpdatedState(onMoveUp)
+    val moveDown by rememberUpdatedState(onMoveDown)
     var dragDistance by remember { mutableFloatStateOf(0f) }
     var didDrag by remember { mutableStateOf(false) }
 
@@ -77,10 +82,10 @@ fun HabitNameCell(
                     onDrag = { _, dragAmount ->
                         dragDistance += dragAmount.y
                         if (dragDistance > threshold && canMoveDown) {
-                            onMoveDown()
+                            moveDown()
                             dragDistance = 0f
                         } else if (dragDistance < -threshold && canMoveUp) {
-                            onMoveUp()
+                            moveUp()
                             dragDistance = 0f
                         }
                     }
