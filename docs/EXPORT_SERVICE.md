@@ -1,3 +1,13 @@
+# Milestone 7 — picker candidate, awaiting update gate
+
+[Source 0eb4997](https://github.com/lfx3142000/habit-bead-portrait-app/commit/0eb499749730770a412a68f4f764d2183fdfbee8). [Run 51873040773](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51873040773) at cc97e1f8c6a6bc928bc275ba3b14646cf0b1f781 passed debug assembly, JVM tests, lint, schema comparison, 28 API 33 connected tests and the launcher driver. Evidence artifact 17883195973 contains test results, no installable APK. Earlier driver runs matched multiple dates and missed launcher focus respectively. The final driver targets today and wakes the disposable AVD.
+
+Options → Export backup warns about unencrypted sensitive data and independent provider sync. Only explicit confirmation launches CreateDocument. Selection triggers the queued snapshot. IO closes the output and reopens it for bounded strict decoding and SHA-256 equality. Failures warn against relying on partial files. Only a pending Boolean is saved. Process recreation cannot resume writing automatically. No durable grant or storage permission added.
+
+The launcher rotated through landscape and back during confirmation, cancelled the warning and the system picker, then saved to local Downloads twice. Both showed Backup verified. Independent JSON inspection found three active habits with a two-bead entry on free and empty arrays on simulated premium with all rows archived. SQLite comparisons included settings revision. Premium preferences remained byte-identical. Stream tests covered failed open, revoked read, short file and valid but different JSON. State tests covered repeated confirmation and simulated pending-state recreation.
+
+Still isolated. Test actual process interruption and rotation with picker or write in progress, real provider faults where feasible and the separate pending-tap regression. Validate reset reachability on narrow screens after adding the button. Verify signed build 57 in-place migration and exact integrated artifact before delivery. No owner data, physical device, external provider, restore or billing checks.
+
 # Milestone 7 — snapshot service only
 
 [Source](https://github.com/lfx3142000/habit-bead-portrait-app/commit/2bbe2f5c817e2b7f2d45eb43b2d16930d95f696b) on backup-export-m7-service, based on main be243a3. [Run 51870374497](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51870374497) passed debug assembly, JVM tests, lint, schema comparison and 26 connected tests on API 33. [Temporary test evidence](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51870374497/artifacts/17881791384). PendingTapTest requires its separate driver and was excluded.
