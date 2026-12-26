@@ -222,6 +222,7 @@ internal fun HabitTrackerScreen(
     }
 
     val requestExport = backupAction(owner)
+    val requestReview = recoveryReview(owner, view)
     if (showOptionsDialog) {
         OptionsDialog(
             habits = habits,
@@ -235,6 +236,10 @@ internal fun HabitTrackerScreen(
             onShowBeadNumbersChange = onShowBeadNumbersChange,
             premiumUnlocked = premiumUnlocked,
             onPremiumRequested = { showPremiumDialog = true },
+            onReview = {
+                showOptionsDialog = false
+                requestReview()
+            },
             onExport = {
                 showOptionsDialog = false
                 requestExport()
@@ -459,6 +464,7 @@ private fun OptionsDialog(
     onShowBeadNumbersChange: (Boolean) -> Unit,
     premiumUnlocked: Boolean,
     onPremiumRequested: () -> Unit,
+    onReview: () -> Unit,
     onExport: () -> Unit,
     onReset: () -> Unit,
     onDismiss: () -> Unit
@@ -541,6 +547,7 @@ private fun OptionsDialog(
                     Text("Long press a habit row and drag to reorder.", style = MaterialTheme.typography.bodySmall)
                 }
                 OutlinedButton(onClick = onExport) { Text("Export backup") }
+                OutlinedButton(onClick = onReview) { Text("Review backup") }
                 OutlinedButton(onClick = onReset) { Text("Erase all habits and restore defaults…") }
             }
         },

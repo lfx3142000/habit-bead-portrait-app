@@ -22,6 +22,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal class TrackerView(data: CandidateState, val premium: Boolean) {
+    val revision = data.settings.revision
     val habits = data.habits.map { Habit(it.id, it.name, it.subtitle, Color(it.colorArgb), it.target) }
     val goals = data.habits.associate { it.id to it.weeklyGoal }
     val counts = data.entries.associate { "${it.habitId}:${it.dateKey}" to it.count }
