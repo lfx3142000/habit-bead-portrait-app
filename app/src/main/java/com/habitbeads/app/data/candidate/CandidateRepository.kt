@@ -116,6 +116,16 @@ internal class CandidateRepository private constructor(
             true
         }
 
+    // Keep even direct repository writers and close() out until catalog readback.
+    suspend fun sealCurrent(expected: com.habitbeads.app.backup.Checkpoint?, revision: Long) = gate.withLock {
+        check(!closed)
+        val paid = loadPremiumUnlocked(context)
+        val copy = db.withTransaction { db.openHelper.readableDatabase.captureSafety() }
+        check(copy.settings.revision == revision)
+        val bytes = com.habitbeads.app.backup.SafetyCodec.encode(copy, paid)
+        com.habitbeads.app.backup.RecoveryCatalog(context).append(expected, revision, bytes, paid)
+    }
+
     suspend fun safetyBytes(): ByteArray {
         val copy = transaction { db.openHelper.readableDatabase.captureSafety() }
         return com.habitbeads.app.backup.SafetyCodec.encode(copy, loadPremiumUnlocked(context))

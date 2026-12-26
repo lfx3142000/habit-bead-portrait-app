@@ -55,6 +55,14 @@ internal class TrackerOwner(
     private val repository = scope.async(Dispatchers.IO) { open() }
 
     // Join the same FIFO mutex on Main as submit.
+    // Explicit internal checkpoint command only. No startup or UI caller.
+    suspend fun sealCurrent(expected: com.habitbeads.app.backup.Checkpoint?, revision: Long) =
+        withContext(Dispatchers.Main.immediate) {
+            queue.withLock {
+                withContext(Dispatchers.IO) { repository.await().sealCurrent(expected, revision) }
+            }
+        }
+
     suspend fun safetyBytes(): ByteArray = withContext(Dispatchers.Main.immediate) {
         queue.withLock {
             withContext(Dispatchers.IO) { repository.await().safetyBytes() }

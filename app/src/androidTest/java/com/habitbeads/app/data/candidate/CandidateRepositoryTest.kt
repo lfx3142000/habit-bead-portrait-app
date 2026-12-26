@@ -30,7 +30,9 @@ class CandidateRepositoryTest {
     private val context = inst.targetContext
     private val file = "repository-" + UUID.randomUUID()
     private val prefs = context.getSharedPreferences(file, 0)
+    private val privateRoot = java.io.File(context.noBackupFilesDir,file)
     private val isolated = object : ContextWrapper(context) {
+        override fun getNoBackupFilesDir(): java.io.File = privateRoot.apply { mkdirs() }
         override fun getSharedPreferences(name: String, mode: Int): SharedPreferences {
             check(name == "habit_beads_preferences")
             return prefs
@@ -48,6 +50,7 @@ class CandidateRepositoryTest {
 
     private fun fixture(block: suspend () -> Unit) = runBlocking {
         try { block() } finally {
+            privateRoot.deleteRecursively()
             context.deleteDatabase(file)
             context.deleteSharedPreferences(file)
         }
@@ -594,6 +597,87 @@ class CandidateRepositoryTest {
             assertFalse(review.matches(owner.snapshot()))
             assertFalse(review.replacementAllowed)
             assertTrue(state().settings.showBeadNumbers)
+        }
+    }
+
+    @Test fun adoptFreeWithHistory() = fixture { adopt(false,false) }
+    @Test fun adoptArchivedPremium() = fixture { adopt(true,true) }
+    @Test fun adoptInitializedEmpty() = fixture { adopt(false,true,true) }
+
+    private suspend fun adopt(pro: Boolean, archived: Boolean, empty: Boolean = false) {
+        prefs.edit().putBoolean("premium_unlocked",pro).putString("other","sentinel").commit()
+        helper.createDatabase(file,1).use {
+            if (!empty) {
+                val shade = if (pro) -1234567 else color
+                it.execSQL("""INSERT INTO habits VALUES
+                    (7,'Same','First',$shade,1,1,0,11,12),(42,'Same','Second',$shade,1,0,1,13,14)""")
+                it.execSQL("INSERT INTO habit_entries VALUES(7,'2024-02-29',2,15),(42,'2023-01-01',8,16)")
+                if (archived) it.execSQL("UPDATE habits SET isArchived=1")
+                it.execSQL("UPDATE sqlite_sequence SET seq=104 WHERE name='habits'")
+            }
+        }
+        // Close the setup handle, then adopt the already-initialized v2 tracker.
+        session { if (!archived) setGoal(7,4) }
+        val flags = prefs.all.toMap()
+        val catalog = RecoveryCatalog(isolated)
+        lateinit var old: CandidateRepository
+        lateinit var initial: ByteArray
+        lateinit var token: Checkpoint
+        session {
+            old = this
+            val owner = TrackerOwner(isolated) { this }
+            val before = state()
+            initial = owner.safetyBytes()
+            assertTrue(runCatching { owner.sealCurrent(null,before.settings.revision+1) }.isFailure)
+            token = owner.sealCurrent(null,before.settings.revision)
+            assertEquals(Checkpoint(1,before.settings.revision),token)
+            assertEquals(token,catalog.latest())
+            assertArrayEquals(initial,owner.safetyBytes())
+            assertEquals(before,state())
+            assertEquals(archived,before.habits.isEmpty())
+            val retained = privateRoot.listFiles()!!.single { it.extension == "hbsf" }
+            assertArrayEquals(initial,retained.readBytes())
+            if (!empty) assertEquals(104,SafetyCodec.decode(initial,pro).sequence)
+            val id = if (archived) add("New","",color) else 7
+            owner.submit { adjust(id,date,1) }
+            assertTrue(runCatching { owner.sealCurrent(token,token.revision) }.isFailure)
+            assertEquals(if (archived) 1 else 3,state().entries.single().count)
+            val revision = state().settings.revision
+            assertTrue(runCatching { owner.sealCurrent(null,revision) }.isFailure)
+            val second = owner.sealCurrent(token,revision)
+            assertEquals(Checkpoint(2,revision),second)
+            assertArrayEquals(initial,retained.readBytes())
+            assertTrue(runCatching { owner.sealCurrent(token,revision) }.isFailure)
+            assertEquals(second,catalog.latest())
+        }
+        assertTrue(runCatching { old.sealCurrent(token,token.revision+1) }.isFailure)
+        session {
+            assertEquals(state().settings.revision,catalog.latest().revision)
+            assertEquals(if (archived) 1 else 3,state().entries.single().count)
+        }
+        assertEquals(flags,prefs.all)
+    }
+
+    @Test fun catalogRollbackAndCorruption() = fixture {
+        session {
+            val token = sealCurrent(null,state().settings.revision)
+            val root = isolated.noBackupFilesDir
+            val original = root.listFiles()!!.single { it.extension == "hbsf" }
+            val db = java.io.File(root,"recovery-v1/checkpoints.db")
+            android.database.sqlite.SQLiteDatabase.openDatabase(db.path,null,0).use {
+                it.execSQL("""CREATE TRIGGER fail AFTER INSERT ON seals
+                    BEGIN SELECT RAISE(ABORT,'synthetic failure'); END""")
+            }
+            numbers(true)
+            val before = safetyBytes()
+            assertTrue(runCatching { sealCurrent(token,state().settings.revision) }.isFailure)
+            assertEquals(token,RecoveryCatalog(isolated).latest())
+            assertArrayEquals(before,safetyBytes())
+            original.writeBytes(byteArrayOf(1,2,3))
+            assertTrue(runCatching { RecoveryCatalog(isolated).latest() }.isFailure)
+            assertTrue(runCatching { sealCurrent(token,state().settings.revision) }.isFailure)
+            assertArrayEquals(before,safetyBytes())
+            assertTrue(db.exists())
         }
     }
 }
