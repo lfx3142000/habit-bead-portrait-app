@@ -1,3 +1,46 @@
+# Reversible activation · milestone 8 isolated candidate
+
+The owner approved local reversible restore. Only disposable instrumentation invokes adoption or switching here. The launcher still offers read-only review. Portable v1 export remains separate. Local history in app-private no-backup storage can disappear on uninstall, device loss or storage failure.
+
+## Evidence
+
+[Source 7424190](https://github.com/lfx3142000/habit-bead-portrait-app/commit/74241906c724539e587c7a4d2214689c69e4aac5) on backup-review-m8 passed [run 51927303907](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51927303907). See the [selected CI log with PIDs](activation-proof.log) and [temporary test evidence 17903723082](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51927303907/artifacts/17903723082). The ordinary build passed assembly, JVM tests, lint, existing Room schema checks and 62 connected tests on API 33 with zero skips or failures. The separate PendingTapTest driver was excluded. Probe methods are idle in the ordinary suite. No launcher action invokes this protocol.
+
+ActivationTest invoked the existing TrackerOwner queue and the managed service directly with isolated synthetic databases and preferences. Tests covered a stale pre-edit adoption image, retired handles, concurrent bead edits, undo then redo across close, cancellation, invalid input, consent replay and supersession, free limits, simulated Pro access loss and return, an archived-only source and an intentionally empty import. An injected SQLite trigger aborted the transaction after the head update. Reopen selected the original. A protected deletion failed, and a corrupt current image and missing authority each refused open. The bootstrap path stayed blocked.
+
+The workflow patched a temporary archive only, built separate probe APKs, then used am force-stop on the disposable emulator. The host checked PID disappearance and two distinct restart PIDs per barrier. Transaction barriers pause after image and head validation, before setTransactionSuccessful. Done barriers pause after endTransaction and close, before directory sync and committed readback.
+
+| Interrupted at | Killed PID | Epoch on both reopens | Verified outcome |
+| --- | ---: | ---: | --- |
+| Verified inactive stage | 6011 | 1 | Original |
+| Switch transaction | 6450 | 1 | Original |
+| Switch committed | 6775 | 2 | Three imported beads |
+| Edit transaction | 7034 | 2 | Three imported beads |
+| Edit committed | 7514 | 2 | Four imported beads |
+| Undo transaction | 7729 | 2 | Four imported beads |
+| Undo committed | 8041 | 3 | Original selected, edited import retained with four beads |
+
+Every inspection independently queried the SQLite image parts for these small single-chunk fixtures and compared epoch 1 byte for byte, including archived history, a zero entry and ID high-water 105. It checked the synthetic legacy goal and access preference. No automatic replay occurred. These are process terminations on a virtual device. They do not establish power-loss durability.
+
+## Storage decision
+
+Use one SQLite authority and complete logical generations. This avoids coordinating commits across a mutable Room file, its WAL and a separate pointer. The existing Room v2 tracker remains in place after handoff. Neither its file nor an earlier RecoveryCatalog seal becomes writable through the managed owner.
+
+- `TrackerOwner.adopt` joins the existing writer queue. Under the repository mutex and process lease it compares session, access and the complete reviewed HBSF image, including revision, timestamps, sequence, flags, settings, hidden history and archives. It rebuilds and recaptures that image in fresh Room before recording epoch 1. It retires the old session, observers and database before releasing the lock. Later legacy opens refuse either activation marker or directory. A partial first adoption is a blocked recovery case. No automatic retry or opening the abandoned bootstrap tracker.
+- `ActivationLedger` stores a singleton head, generation rows and bounded 64 KiB chunks under noBackupFilesDir. A stamp binds epoch, UUID, revision and SHA-256 of the full image. Each new row references the previous exact stamp. The transaction verifies the expected selection, inserts a distinct working generation and advances the head, making the previous generation the protected undo target. The switch leaves its bytes in place. No previous generation is pruned. The 32-generation ceiling blocks further switches. SQL triggers reject updates and deletes of noncurrent rows. Every open checks SQLite integrity, epoch continuity, bootstrap identity, chain, part counts, stamps, HBSF and current access. A missing selection is an error.
+- `RecoveryOwner` stages a normalized portable image with generation-local IDs, verifies exact Room recapture and compares normalized portable output. It separately reconstructs the outgoing image. Undo stages the prior full image with another fresh identity. A process-local confirmation is valid only for its exact pending proposal, session, source, rollback and access. Cancellation, replacement, intervening edits and close invalidate it. No confirmation survives restart. Serialized confirmation rechecks before committing. Edits before undo remain in the now-protected imported generation. A second switch back clones those edits.
+- Managed bead changes exercise the actual repository logic on a disposable writable Room clone. Only a validated changed image with the next revision is committed to the current generation. SQLite uses FULL synchronous mode, validation inside the transaction, directory sync and committed readback. An uncertain write retires the owner. Reopen reads the committed selection without automatic activation, rollback, seeding or deletion. All access decisions use the existing local flag. The ledger contains no entitlement.
+
+## Limits before launcher integration
+
+This is a correctness checkpoint. Managed logging reconstructs and serializes a complete image, and reads validate the history chain. Cost grows with data and retained generations. Measure large multi-chunk images, peak memory, low-end devices and rapid writes before deciding on incremental storage. Only bead adjustment is wired in the managed owner. All other editor commands, flows, picker results and UI must use the active binding before any launcher handoff. Require an owner-visible summary and Cancel-first confirmation for both directions, plus explicit recovery when a selection cannot be opened.
+
+Test first-adoption interruptions, low storage and power loss separately. The free-space check is a conservative estimate. An aborted transaction is different from real disk exhaustion. The design detects inconsistent state, but cannot detect coherent rollback or complete removal of all private evidence. Handle lost access without stranding retained Pro trackers. Verify cancellation during off-main work, capacity limits, sustained queue contention, downgrade behavior, the exact signed build 58 upgrade and physical-device usability separately. No external safety destination, release, main merge or delivery is authorized by this result.
+
+---
+
+## Earlier checkpoint history
+
 # Working tracker ownership · milestone 8 candidate
 
 [Implementation d1b001c](https://github.com/lfx3142000/habit-bead-portrait-app/commit/d1b001ce3f86d367acdf3168b21b82ad99547f2f) on backup-review-m8. [Run 51907583695](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51907583695) passed assembly, JVM tests, lint, schema comparison and 57 connected API 33 cases with zero failures or skips. [Selected log](working-owner.log) and [temporary evidence 17897065505](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51907583695/artifacts/17897065505). The connected suite excludes the separate PendingTapTest driver. Probe methods are idle without their host arguments. The owner probe ran separately through MainActivity.
