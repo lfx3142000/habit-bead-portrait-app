@@ -1,0 +1,49 @@
+BUILD SUCCESSFUL in 1m 19s
+BUILD SUCCESSFUL in 27s
+emulator-5554 - 13 Tests 31/46 completed. (0 skipped) (0 failed)
+emulator-5554 - 13 Tests 39/46 completed. (0 skipped) (0 failed)
+Finished 46 tests on emulator-5554 - 13
+BUILD SUCCESSFUL in 1m 11s
+DEAD before_stage 5717
+PASS before_stage epoch 1 restart PID 5776
+PASS before_stage epoch 1 restart PID 5838
+DEAD stage_tx 5933
+PASS stage_tx epoch 1 restart PID 6026
+PASS stage_tx epoch 1 restart PID 6107
+DEAD stage_closed 6200
+PASS stage_closed epoch 1 restart PID 6416
+PASS stage_closed epoch 1 restart PID 6487
+DEAD verified 6546
+PASS verified epoch 1 restart PID 6640
+PASS verified epoch 1 restart PID 6740
+DEAD seal_tx 6903
+PASS seal_tx epoch 1 restart PID 7048
+PASS seal_tx epoch 1 restart PID 7106
+DEAD sealed 7270
+PASS sealed epoch 1 restart PID 7330
+PASS sealed epoch 1 restart PID 7439
+DEAD stage_switch 7644
+PASS stage_switch epoch 1 restart PID 7830
+PASS stage_switch epoch 1 restart PID 7884
+DEAD selected 7922
+PASS selected epoch 2 restart PID 7975
+PASS selected epoch 2 restart PID 8020
+DEAD empty_selected 8146
+PASS empty_selected epoch 2 restart PID 8249
+PASS empty_selected epoch 2 restart PID 8288
+DEAD reopened 8326
+PASS reopened epoch 2 restart PID 8379
+PASS reopened epoch 2 restart PID 8421
+DEAD edited_switch 8458
+PASS edited_switch epoch 2 restart PID 8529
+PASS edited_switch epoch 2 restart PID 8573
+DEAD edited_selected 8639
+PASS edited_selected epoch 3 restart PID 8694
+PASS edited_selected epoch 3 restart PID 8732
+DEAD original_switch 8785
+PASS original_switch epoch 3 restart PID 8946
+PASS original_switch epoch 3 restart PID 8998
+DEAD undone 9064
+PASS undone epoch 4 restart PID 9168
+PASS undone epoch 4 restart PID 9206
+PASS 14 terminations and 28 independent reopens

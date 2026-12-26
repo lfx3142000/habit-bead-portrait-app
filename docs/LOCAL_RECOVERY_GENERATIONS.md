@@ -1,3 +1,30 @@
+# Interruption checkpoint · test-only local generations
+
+[Run 51900586524](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51900586524) at [3782443](https://github.com/lfx3142000/habit-bead-portrait-app/commit/37824432f6188c0c3c00bddf392147c8ff2c8488) passed assembly, JVM tests, lint, schema comparison and 46 connected tests on disposable API 33, followed by 14 actual process stops and 28 fresh inspections. [PID and epoch log](generation-kills.log) · [temporary results 17893537989](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51900586524/artifacts/17893537989). The general connected suite includes the probe method idle without host arguments. PendingTapTest was excluded. No production source, launcher behavior, migration or main change. Approval and separate production safety gates remain necessary.
+
+## Evidence
+
+The host requires an uninstalled package on the dedicated portraitSmoke emulator. Each phase gets a fresh UUID sandbox including synthetic preferences. Android instrumentation writes a barrier marker and waits. The host matches the marker to the running PID, force-stops that package and checks the PID disappeared. Two independent instrumentation processes must report distinct new PIDs and the same expected persisted state. This exercises process death during open transactions, not power loss or a production startup path.
+
+| Kill point | Selection on both reopens |
+| --- | --- |
+| Before staging, within row insertion, after stage close, after full recapture, during seal transaction, after seal, within selection transaction | Original, epoch 1 |
+| After selection, empty selection, after selected DB reopen, during edited selection | Imported, epoch 2 |
+| After edited selection, during undo | Edited, epoch 3 |
+| After undo commit | Original, epoch 4 |
+
+The catalog stores immutable image digests and a selection journal. Every selection updates one head by expected slot and epoch and inserts an event in the same SQLite transaction. Every inspection checks database integrity, exact journal history, singleton head, exact sealed set and the complete original HBSF digest including archived-only rows, hidden history, zero counts, timestamps, revision 72 and sequence 103. It independently compares regenerated import and edit images when sealed. The free empty case stays empty. Undo retains the second tracker's changed subtitle, count 8, timestamps and revision 2 as a separately sealed image. No inspection promotes a partial stage, adds an event or chooses defaults.
+
+The test rejects repeated use of the original epoch after return, stale revision, access changes, a modified target and attempts to stage over an existing slot. The journal and digest tables reject normal UPDATE and DELETE statements. This is protocol protection, not filesystem immutability or tamper resistance. No durable confirmation token exists. A successful switch consumes its epoch. A failed or cancelled confirmation must still be discarded by any future UI.
+
+A separate database capped at its allocated page count threw SQLiteFullException for a 64 KiB allocation. The original digest, selected head and event list remained unchanged. This real SQLite error was confined to a scratch file. It does not simulate every out-of-space point in staging, WAL, checkpoint or catalog commit. No device-wide disk filling was attempted.
+
+## Simpler architecture to evaluate before production
+
+Keep one selection history as the authority. Its highest committed epoch could replace the separate mutable head if a serialized transaction checks the expected latest event before appending. Retain protected snapshots only at explicit switches, not one full database for every bead. A normal working file would accept edits until the next confirmed switch, when it must be frozen, verified and retained. Undo must open an independently verified working copy rather than modifying a protected original. This refinement is untested and would need the same crash matrix, real writer quiescence, handle invalidation, low-storage tests and migration design. No automatic pruning. No local design covers uninstall or device loss. The existing portable export and independent-copy restrictions remain in force.
+
+## Earlier design and initial proof
+
 # Local recovery generations · test-only design
 
 **Decision:** pursue a reversible local switch as a separate product option. No external file creation is required to avoid overwriting the current tracker. This can address replacement risk while the installation and its private storage remain intact. It does not meet the independent portable safety-file requirement. No live switch, restore, pruning or schema change is authorized. Keep replacement disabled and retain [the review gates](RESTORE_REVIEW.md), [safety image safeguards](SAFETY_COPY.md) and [shared destination decision](DOWNLOADS_SAFETY_DECISION.md). A change from requiring an external copy to accepting local undo needs explicit product approval and clear owner consent.
