@@ -466,6 +466,7 @@ class CandidateRepositoryTest {
             assertEquals(if (archived) 3 else 1,copy.habits.count { it.isArchived })
             assertEquals(before.habits,copy.habits.filterNot { it.isArchived }.sortedBy { it.displayOrder })
             if (paid) assertTrue(runCatching { SafetyCodec.decode(bytes,false) }.isFailure)
+            checkLocal(owner,bytes,paid)
             reconstruct(bytes,paid)
             assertArrayEquals(bytes,owner.safetyBytes())
             assertEquals(before,state())
@@ -478,6 +479,7 @@ class CandidateRepositoryTest {
         session {
             val before = state()
             val bytes = safetyBytes()
+            checkLocal(TrackerOwner(isolated) { this },bytes,false)
             reconstruct(bytes,false)
             assertTrue(SafetyCodec.decode(bytes,false).habits.isEmpty())
             fun reject(input: ByteArray) {
@@ -508,5 +510,76 @@ class CandidateRepositoryTest {
             invalid(SafetyCopy(before.settings,1,listOf(h),List(100001) { e }))
             assertEquals(before,state())
         }
+    }
+
+    private suspend fun checkLocal(owner: TrackerOwner, bytes: ByteArray, paid: Boolean) {
+        val incoming = BackupCodec.encode(sampleReview().copy(habits=emptyList(), entries=emptyList()))
+        val target = java.io.File(context.noBackupFilesDir, "$file.hbsf")
+        try {
+            val request = owner.prepareSafety { incoming.inputStream() }
+            assertFalse(request.review.replacementAllowed)
+            request.saveNew(target.name)
+            assertArrayEquals(bytes,target.readBytes())
+            assertEquals(request.review.revision,SafetyCodec.decode(target.readBytes(),paid).settings.revision)
+            assertTrue(runCatching { request.saveNew("again-$file.hbsf") }.isFailure)
+            assertTrue(runCatching { owner.prepareSafety { target.inputStream() } }.isFailure)
+        } finally { target.delete() }
+    }
+
+    @Test fun noOverwriteOrStaleSafety() = fixture {
+        session {
+            val owner = TrackerOwner(isolated) { this }
+            val target = java.io.File(context.noBackupFilesDir, "$file.hbsf")
+            val source = BackupCodec.encode(state().toBackup())
+            target.writeBytes(source)
+            try {
+                val duplicate = owner.prepareSafety { target.inputStream() }
+                assertTrue(runCatching { duplicate.saveNew(target.name) }.isFailure)
+                assertArrayEquals(source,target.readBytes())
+                assertTrue(target.delete())
+                suspend fun fresh() = owner.prepareSafety { source.inputStream() }
+                val cancelled = fresh()
+                cancelled.cancel()
+                assertTrue(runCatching { cancelled.saveNew(target.name) }.isFailure)
+                val stale = fresh()
+                owner.submit { numbers(true) }
+                assertTrue(runCatching { stale.saveNew(target.name) }.isFailure)
+                assertTrue(state().settings.showBeadNumbers)
+                val access = fresh()
+                prefs.edit().putBoolean("premium_unlocked",true).commit()
+                assertTrue(runCatching { access.saveNew(target.name) }.isFailure)
+                assertFalse(target.exists())
+            } finally { target.delete() }
+        }
+    }
+
+    @Test fun safetyIOFailures() = fixture {
+        val data = ByteArray(70000) { 1 }
+        fun bad(): Nothing = throw java.io.IOException()
+        suspend fun rejects(create: () -> java.io.OutputStream = { java.io.ByteArrayOutputStream() },
+                            read: () -> java.io.InputStream = { data.inputStream() }) {
+            assertTrue(runCatching { writeAndCheck(data,create,read) }.isFailure)
+        }
+        rejects(create={ throw SecurityException() })
+        rejects(create={ object: java.io.ByteArrayOutputStream() { override fun close() = bad() } })
+        rejects(read={ bad() })
+        rejects(read={ data.copyOf(69999).inputStream() })
+        rejects(read={ (data + 0.toByte()).inputStream() })
+        rejects(read={ data.clone().apply { this[4] = 0 }.inputStream() })
+        rejects(read={ object: java.io.InputStream() { override fun read(): Int = bad() } })
+        var reopened = false
+        val sink = java.io.ByteArrayOutputStream()
+        coroutineScope {
+            val job = async {
+                val child = coroutineContext[kotlinx.coroutines.Job]!!
+                writeAndCheck(data, { object: java.io.OutputStream() {
+                    override fun write(b: Int) { sink.write(b); child.cancel() }
+                } }, { reopened = true; data.inputStream() })
+            }
+            job.join()
+            assertTrue(job.isCancelled)
+        }
+        assertFalse(reopened)
+        assertTrue(sink.size() in 1 until data.size)
     }
 }

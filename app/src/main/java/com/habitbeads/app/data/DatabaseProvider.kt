@@ -79,6 +79,26 @@ internal class TrackerOwner(
             }
         }
 
+    suspend fun prepareSafety(openSelected: () -> java.io.InputStream):
+        com.habitbeads.app.backup.SafetyAttempt = withContext(Dispatchers.IO) {
+        val paid = loadPremiumUnlocked(app)
+        val review = reviewBackup(openSelected)
+        com.habitbeads.app.backup.SafetyAttempt(review) { name ->
+            withContext(Dispatchers.IO) {
+                check(paid == loadPremiumUnlocked(app))
+                check(paid || (!review.incoming.overFreeLimit && !review.incoming.customColors))
+                val bytes = safetyBytes()
+                val image = com.habitbeads.app.backup.SafetyCodec.decode(bytes, paid)
+                check(image.settings.revision == review.revision)
+                check(paid == loadPremiumUnlocked(app))
+                com.habitbeads.app.backup.verifyLocalImage(app, name, bytes, paid)
+                // Rejoin the tracker queue after scratch reconstruction. No lock spans file IO.
+                check(bytes.contentEquals(safetyBytes()))
+                check(paid == loadPremiumUnlocked(app))
+            }
+        }
+    }
+
     init { submit {} }
 
     fun dismissError() { problem.value = null }
