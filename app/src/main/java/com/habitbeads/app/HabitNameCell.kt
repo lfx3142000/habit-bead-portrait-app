@@ -64,7 +64,9 @@ fun HabitNameCell(
                 }
                 role = Role.Button
             }
-            .pointerInput(habit.id, canMoveUp, canMoveDown) {
+            .pointerInput(habit.id, canMoveUp, canMoveDown, rowHeight) {
+                // A short drag must not queue multiple moves before the row redraws.
+                val threshold = rowHeight.toPx() / 2f
                 detectDragGesturesAfterLongPress(
                     onDragStart = {
                         dragDistance = 0f
@@ -74,10 +76,10 @@ fun HabitNameCell(
                     onDragCancel = { dragDistance = 0f },
                     onDrag = { _, dragAmount ->
                         dragDistance += dragAmount.y
-                        if (dragDistance > 32f && canMoveDown) {
+                        if (dragDistance > threshold && canMoveDown) {
                             onMoveDown()
                             dragDistance = 0f
-                        } else if (dragDistance < -32f && canMoveUp) {
+                        } else if (dragDistance < -threshold && canMoveUp) {
                             onMoveUp()
                             dragDistance = 0f
                         }
