@@ -76,7 +76,7 @@ Phone check with a test habit
 * [x] Verify selected theme and bead-number preference persist after close/reopen
 * [x] Verify decrement-to-zero persists as empty after close/reopen
 * [x] Consider migration from old SharedPreferences test builds into Room
-* [x] Polish widget configuration after phone testing
+* Historical widget configuration notes predate the portrait manifest. See milestone 9 for current acceptance work.
 * [x] Decide monetization scope: free-only, one-time Pro, or optional supporter tier
 * [x] Confirm AndroidManifest.xml has no unnecessary exported components
 * [x] Confirm android:allowBackup="false" is set
@@ -114,10 +114,19 @@ Phone check with a test habit
 * [ ] Complete Manual QA checklist from `docs/GOOGLE_PLAY_RELEASE_PREP.md`
 * [ ] Set up Google Play Console app listing, store screenshots, and Data Safety form
 
+## Milestone 9 · Home-screen widgets and phone QA
+
+Owner-requested scope after reversible recovery and before release. Keep the ten-milestone roadmap. See [widget scope and acceptance checks](docs/PORTRAIT_ROADMAP_OPTIONS.md#milestone-9--android-home-screen-widgets).
+
+- [ ] Add configurable compact single-habit and larger multi-habit widgets with one-tap local bead logging, daily counts and optional rolling weekly progress.
+- [ ] Use responsive themed layouts, clear accessible labels and explicit privacy controls for selected habits.
+- [ ] Verify generation, activation epoch, habit identity and entitlement through the exclusive owner before every action. Reject stale, locked, restored or recovery-in-progress actions safely.
+- [ ] Refresh from committed state after app or widget changes and local date transitions. Test rapid taps, process restart, reboot, widget restore and remapping, recovery and undo, privacy and physical phone accessibility.
+
 ## Roadmap options to choose from
 See `docs/PORTRAIT_ROADMAP_OPTIONS.md` for candidate plans covering:
 * Tracker/table polish, including scrolling for many habits
-* Home-screen widget options
+* Milestone 9 home-screen widget acceptance checks
 * Monetization options
 * Free vs Pro feature split
 * Product principles for keeping the app calm and local-first

@@ -1,6 +1,6 @@
 # Habit Beads Portrait Roadmap Options
 
-This document captures candidate next steps for the portrait app. These are planning options only, not committed implementation decisions.
+This document captures candidate next steps for the portrait app. Milestone 9 includes the owner-requested widget scope below. Other options remain proposals.
 
 ## Table and tracker polish
 
@@ -9,26 +9,28 @@ This document captures candidate next steps for the portrait app. These are plan
 - Add subtle scroll indicators only if phone testing shows users need them.
 - Consider a stronger current-day anchor so portrait opens near today while still allowing review of older days.
 
-## Widget options
+## Milestone 9 · Android home-screen widgets
 
-### Today widget
+Plan this work after milestone 8 reversible recovery and before release, alongside physical phone QA. The portrait roadmap still has ten milestones. The current manifest registers only the launcher. Existing widget source is dormant and needs a fresh integration review.
 
-- Show today's selected habits as compact bead rows.
-- Tap a habit to add one bead.
-- Open the app for edit, decrement, or detailed history.
-- Recommended first widget because it supports the daily logging loop.
+### What the owner can do
 
-### Weekly strip widget
+- Choose a habit for a compact widget. See today's bead count and tap once to log one more bead. Each accepted tap adds one up to the existing daily cap of nine.
+- Configure a larger widget with selected habits, today's counts and rolling seven-day progress. Repeated beads on one local date count as one active day. Show optional goals only where configured. Keep habit selection and order independent for each widget instance.
+- Open the tracker for details and corrections. Offer a privacy-conscious configuration with a preview of what other people can see. Keep notes and detailed history off the home screen. Do not expose names before explicit selection or while a widget needs reconnection.
+- Resize across common launcher grids and honor the chosen theme. Use readable text, adequate contrast, accessible tap sizes, and TalkBack labels that identify the habit, action and current count. Avoid relying on color alone.
 
-- Show a 7-day mini grid for a small set of selected habits.
-- Use theme-aware colors and simple bead states.
-- Tap the widget to open the full tracker focused near today.
+### Storage and refresh requirements
 
-### Single habit widget
+- Route each tap through the verified process-exclusive owner and serialized tracker command path. Validate the widget instance, durable generation and activation epoch, selected active habit and current local entitlement at execution. Do not persist a process-session token across restart. Refresh that token only after validating the durable binding. Never infer identity from a habit name or recycled row ID.
+- Refuse writes on stale or restored mappings, unavailable ownership, missing habits, inaccessible data or recovery in progress. Show a safe reconnect action. Never switch generations, replay failed taps, seed defaults or grant access from widget configuration. Contain intents to the intended instance and validate all action parameters.
+- Refresh the app and all affected widgets from committed local state after logging, edits, archive, goal or theme changes, reset, recovery, undo, reboot and local day or time-zone changes. Clear stale private content immediately. Include no widget bindings in portable backup files.
 
-- Show one high-priority habit with today's count or bead state.
-- Include a quick add action.
-- Useful for habits such as water, medication, stretching, reading, or prayer.
+### Acceptance on disposable devices
+
+- Compare rapid taps from one widget, several widgets and the app against Room after cold restart. Confirm cap, distinct-day totals and midnight behavior.
+- Exercise process death, lock contention, reboot, launcher resize, deletion, widget ID remapping on restore, access changes, recovery and undo with colliding habit IDs. Require no write into the wrong tracker or hidden repeat on reconnect.
+- Verify offline operation, privacy after restore and removal, TalkBack, enlarged text and each theme on emulator and physical hardware. Ship only after signed-update and phone QA.
 
 ### Reminder path
 
@@ -50,12 +52,11 @@ This document captures candidate next steps for the portrait app. These are plan
 - A limited but useful number of habits.
 - Core portrait and landscape tracker.
 - Basic themes.
-- Basic today widget.
+- Widget access remains subject to the existing entitlement policy pending a separate product decision.
 
 ### Pro tier candidates
 
 - Unlimited habits.
-- More widgets and widget customization.
 - Custom themes, calmer palette packs, and habit color sets.
 - Habit icons or initials.
 - Export and backup.
