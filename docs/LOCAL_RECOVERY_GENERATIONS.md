@@ -1,3 +1,11 @@
+# Incremental bead writes · milestone 8 candidate
+
+[Implementation, verification and performance](INCREMENTAL_BEADS.md) · [CI 51931577119](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51931577119) · [Selected log](incremental-beads.log)
+
+The isolated owner now appends one change and updates the committed head in one transaction. The same 20,000-entry workload with four generations completed six queued increments in 1,075 ms. Fresh-process inspection peak memory increased. The launcher remains disconnected. The newer private authority format rejects earlier experimental authorities. No app Room migration occurred.
+
+---
+
 # First adoption and scale · milestone 8 candidate
 
 [Results, methodology and remaining gates](ADOPTION_RELIABILITY.md) · [Run 51930019022](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51930019022) · [Selected log](adoption-reliability.log)
