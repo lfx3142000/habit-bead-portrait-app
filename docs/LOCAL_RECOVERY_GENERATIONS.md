@@ -1,3 +1,11 @@
+# Managed recovery readiness · isolated milestone 8
+
+[Results, recovery behavior and remaining beta work](RECOVERY_READINESS.md) · [CI 51937599474](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51937599474) · [Permanent selected log](recovery-readiness.log)
+
+The candidate service can finish a verified interrupted setup with explicit consent, block unavailable access, retain editor changes across undo and validate long histories in batches. The Cancel-first dialog lives only in tests. The actual launcher and build 58 are unchanged. Earlier entries below describe previous checkpoints.
+
+---
+
 # Continued logging past 4,096 changes · milestone 8 candidate
 
 [Checkpoint design, timing and evidence](SEGMENT_VERIFICATION.md) · [CI 51933458496](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51933458496) · [Selected log](segment-verification.log)
