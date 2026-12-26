@@ -305,4 +305,32 @@ class CandidateRepositoryTest {
             assertEquals(revision,state().settings.revision)
         }
     }
+
+    @Test fun verifiedCopyRejectsProviderFailures() {
+        fun sample(theme: String) = BackupCodec.encode(BackupV1("2026-01-01T00:00:00Z",
+            emptyList(), emptyList(), BackupPreferences(theme, false)))
+        val data = sample("Warm")
+        val sink = java.io.ByteArrayOutputStream()
+        fun copy(read: () -> java.io.InputStream) =
+            com.habitbeads.app.verifiedCopy(data, { sink }, read)
+        copy { sink.toByteArray().inputStream() }
+        assertTrue(runCatching { copy { throw SecurityException() } }.isFailure)
+        assertTrue(runCatching { copy { data.copyOf(10).inputStream() } }.isFailure)
+        assertTrue(runCatching { copy { sample("Ocean").inputStream() } }.isFailure)
+        assertTrue(runCatching { com.habitbeads.app.verifiedCopy(data,
+            { throw java.io.IOException() }, { data.inputStream() }) }.isFailure)
+    }
+
+    @Test fun exportNoReplay() {
+        val handle = androidx.lifecycle.SavedStateHandle()
+        val state = com.habitbeads.app.ExportState(handle)
+        var calls = 0
+        state.request()
+        state.choose { calls++ }
+        state.choose { calls++ }
+        val restored = com.habitbeads.app.ExportState(handle)
+        restored.choose { calls++ }
+        assertEquals(1, calls)
+        assertEquals(com.habitbeads.app.ExportStep.Failed, restored.step)
+    }
 }
