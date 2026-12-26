@@ -1,6 +1,8 @@
 package com.habitbeads.app.data.candidate
 
 import android.content.Context
+import com.habitbeads.app.backup.*
+import com.habitbeads.app.data.TrackerOwner
 import android.content.ContextWrapper
 import android.content.SharedPreferences
 import androidx.compose.ui.graphics.toArgb
@@ -233,6 +235,74 @@ class CandidateRepositoryTest {
             val archived = state()
             assertTrue(runCatching { edit(row.id, "Stale", "", row.colorArgb, original) }.isFailure)
             assertEquals(archived, state())
+        }
+    }
+
+    @Test fun queuedFreeExport() = fixture { queuedExport(false) }
+    @Test fun queuedPremiumExport() = fixture { queuedExport(true) }
+
+    private suspend fun queuedExport(paid: Boolean) {
+        prefs.edit().putBoolean("premium_unlocked", paid).commit()
+        helper.createDatabase(file, 1).use {
+            it.execSQL("""INSERT INTO habits VALUES
+                (7,'Same','B',-1,1,1,0,1,1),(41,'Same','A',-1,1,0,0,1,1),
+                (99,'Archived','',-1,1,2,1,1,1)""")
+            it.execSQL("""INSERT INTO habit_entries VALUES
+                (7,'2023-01-01',9,1),(41,'2024-02-29',2,1),(99,'2024-01-01',3,1)""")
+        }
+        session {
+            val repo = this
+            val owner = TrackerOwner(isolated) { repo }
+            val before = state()
+            val legacy = prefs.all.toMap()
+            owner.submit { adjust(41, date, 1) }
+            owner.submit { setGoal(7, 5) }
+            owner.submit { theme(AppThemeChoice.Grape) }
+            owner.submit { numbers(true) }
+            val bytes = owner.exportBytes()
+            val result = BackupCodec.decode(bytes.inputStream())
+            assertEquals(listOf(BackupHabit(1,"Same","A","#FFFFFFFF",1,null),
+                BackupHabit(2,"Same","B","#FFFFFFFF",1,5)), result.habits)
+            assertEquals(listOf(BackupEntry(1,date,3), BackupEntry(2,"2023-01-01",9)), result.entries)
+            assertEquals(BackupPreferences("Grape",true), result.preferences)
+            assertArrayEquals(bytes, BackupCodec.encode(result))
+            assertFalse(bytes.toString(Charsets.UTF_8).contains("premium"))
+            val saved = state()
+            assertEquals(before.settings.revision + 4, saved.settings.revision)
+            owner.exportBytes()
+            assertEquals(saved, state())
+            assertEquals(legacy, prefs.all)
+            assertEquals(paid, owner.view.value!!.premium)
+        }
+    }
+
+    @Test fun intentionalEmptyExport() = fixture {
+        helper.createDatabase(file, 1).close()
+        session {
+            val before = state()
+            val bytes = TrackerOwner(isolated) { this }.exportBytes()
+            val decoded = BackupCodec.decode(bytes.inputStream())
+            assertTrue(decoded.habits.isEmpty() && decoded.entries.isEmpty())
+            assertEquals(before,state())
+        }
+    }
+
+    @Test fun exportHistoryLimit() = fixture {
+        helper.createDatabase(file, 1).use {
+            it.execSQL("INSERT INTO habits VALUES(71,'Long','',-1,1,0,0,1,1)")
+            it.execSQL("""WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i+1 FROM n WHERE i<99999)
+                INSERT INTO habit_entries SELECT 71,date('1700-01-01','+'||i||' days'),9,1 FROM n""")
+        }
+        session {
+            val snapshot = exportState().toBackup()
+            assertEquals(100000, snapshot.entries.size)
+            val bytes = BackupCodec.encode(snapshot)
+            assertTrue(bytes.size <= BackupCodec.MAX_BYTES)
+            assertEquals(snapshot, BackupCodec.decode(bytes.inputStream()))
+            adjust(71,date,1)
+            val revision = state().settings.revision
+            assertTrue(runCatching { exportState() }.exceptionOrNull() is IllegalArgumentException)
+            assertEquals(revision,state().settings.revision)
         }
     }
 }

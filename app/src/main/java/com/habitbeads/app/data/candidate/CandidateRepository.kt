@@ -1,5 +1,6 @@
 package com.habitbeads.app.data.candidate
 
+import com.habitbeads.app.backup.BackupCodec
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.ui.graphics.toArgb
@@ -24,6 +25,13 @@ import kotlinx.coroutines.sync.withLock
 interface CandidateDao {
     @Query("SELECT * FROM habits WHERE isArchived=0 ORDER BY displayOrder,id")
     suspend fun active(): List<CandidateHabit>
+
+    @Query("SELECT * FROM habits WHERE isArchived=0 ORDER BY displayOrder,id LIMIT :limit")
+    suspend fun exportRows(limit: Int): List<CandidateHabit>
+
+    @Query("""SELECT e.* FROM habit_entries e JOIN habits h ON h.id=e.habitId
+        WHERE h.isArchived=0 AND e.count>0 ORDER BY h.displayOrder,h.id,e.dateKey LIMIT :limit""")
+    suspend fun exportHistory(limit: Int): List<HabitEntryEntity>
 
     @Query("SELECT * FROM habits WHERE id=:id AND isArchived=0")
     suspend fun activeById(id: Int): CandidateHabit?
@@ -101,6 +109,14 @@ internal class CandidateRepository private constructor(
             check(habits.updateSettings(next.copy(revision = current.revision + 1)) == 1)
             true
         }
+
+    suspend fun exportState() = transaction { settings ->
+        val rows = habits.exportRows(BackupCodec.MAX_HABITS + 1)
+        require(rows.size <= BackupCodec.MAX_HABITS)
+        val history = habits.exportHistory(BackupCodec.MAX_ENTRIES + 1)
+        require(history.size <= BackupCodec.MAX_ENTRIES)
+        CandidateState(rows, history, settings)
+    }
 
     suspend fun state() = transaction { CandidateState(habits.active(), habits.history(), it) }
 
