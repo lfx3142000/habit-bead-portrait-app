@@ -637,6 +637,12 @@ class CandidateRepositoryTest {
             assertEquals(archived,before.habits.isEmpty())
             val retained = privateRoot.listFiles()!!.single { it.extension == "hbsf" }
             assertArrayEquals(initial,retained.readBytes())
+            if (pro) {
+                prefs.edit().putBoolean("premium_unlocked",false).commit()
+                assertTrue(runCatching { catalog.latest() }.isFailure)
+                prefs.edit().putBoolean("premium_unlocked",true).commit()
+                assertEquals(token,catalog.latest())
+            }
             if (!empty) assertEquals(104,SafetyCodec.decode(initial,pro).sequence)
             val id = if (archived) add("New","",color) else 7
             owner.submit { adjust(id,date,1) }
