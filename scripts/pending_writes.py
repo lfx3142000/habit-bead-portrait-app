@@ -231,7 +231,7 @@ def exercise():
     bead(8)
     x, y = row()
     for attempt in range(3):
-        shell("input", "draganddrop", str(x), str(y), str(x), str(y-105), "1500")
+        shell("input", "draganddrop", str(x), str(y), str(x), str(y-75), "850")
         time.sleep(2)
         bead(8)
         moved = row()[1]
