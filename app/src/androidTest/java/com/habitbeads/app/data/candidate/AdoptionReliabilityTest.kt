@@ -1,0 +1,348 @@
+package com.habitbeads.app.data.candidate
+
+import android.content.ContextWrapper
+import android.database.sqlite.SQLiteDatabase
+import android.os.Process
+import android.os.SystemClock
+import androidx.room.Room
+import androidx.room.withTransaction
+import androidx.test.platform.app.InstrumentationRegistry
+import com.habitbeads.app.backup.*
+import com.habitbeads.app.data.TrackerOwner
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.UUID
+import kotlinx.coroutines.*
+import org.junit.Assert.*
+import org.junit.Test
+
+// Host-driven only. No real database or preference name is accepted.
+class AdoptionReliabilityTest {
+    private val inst = InstrumentationRegistry.getInstrumentation()
+    private val app = inst.targetContext
+    private val args = InstrumentationRegistry.getArguments()
+    private val sandbox = args.getString("adoptionSandbox")?.let { UUID.fromString(it) }
+    private val name = "adoption-" + (sandbox ?: UUID.randomUUID())
+    private val prefs = app.getSharedPreferences(name, 0)
+    private val root = File(app.noBackupFilesDir, name)
+    private val isolated = object : ContextWrapper(app) {
+        override fun getNoBackupFilesDir() = root.apply { mkdirs() }
+        override fun getSharedPreferences(key: String, mode: Int) = prefs.also {
+            check(key == "habit_beads_preferences")
+        }
+    }
+    private val file = File(root, "activation-v1/selection.db")
+    private val xml = File(app.applicationInfo.dataDir, "shared_prefs/$name.xml")
+    private fun evidence(label: String) = File(root, "test-$label")
+    private val phase get() = checkNotNull(args.getString("phase"))
+    private val large get() = phase == "scale"
+    private val rows get() = if (large) 20000 else 3000
+    private val date = "2024-02-29"
+    private val initial get() = evidence("old").readBytes()
+    private fun now() = SystemClock.elapsedRealtime()
+    private fun status(message: String) {
+        inst.sendStatus(2, android.os.Bundle().apply {
+            putString("proof","$phase pid=${Process.myPid()} $message")
+        })
+    }
+    private fun memory(): String {
+        val info = File("/proc/self/status").readLines()
+        fun kb(key: String) = info.single { it.startsWith(key) }.filter { it.isDigit() }.toLong()
+        return "rssKiB=${kb("VmRSS:")} peakRssKiB=${kb("VmHWM:")}"
+    }
+    private suspend fun <T> timed(label: String, work: suspend () -> T): T {
+        val start = now()
+        val result = work()
+        if (large) status("$label ms=${now()-start} ${memory()}")
+        return result
+    }
+
+    private suspend fun legacy() = CandidateRepository.open(isolated, name, prefs)
+    private suspend fun open() = RecoveryOwner.open(isolated, name)
+    private fun arm(point: String) = File(root,"arm").writeText(point)
+
+    private suspend fun setup() {
+        check(root.mkdir())
+        check(prefs.edit().putBoolean("premium_unlocked",large).putInt("weekly_goal_1",7)
+            .putString("unrelated","unchanged").commit())
+        evidence("xml").writeBytes(xml.readBytes())
+        val color = if (large) 0xff123456.toInt() else standardColors.first()
+        if (large) check(color !in standardColors)
+        val db = openCandidate(isolated,name,prefs)
+        try {
+            db.withTransaction {
+                val sql = db.openHelper.writableDatabase
+                sql.execSQL("UPDATE tracker_settings SET initialized=1,revision=19,theme='Forest',showBeadNumbers=1")
+                sql.execSQL("INSERT INTO habits VALUES(1,'Old','kept',$color,1,1,0,1,2,5)")
+                sql.execSQL("INSERT INTO habits VALUES(5,'Old','first',$color,1,0,0,3,4,2)")
+                sql.execSQL("INSERT INTO habits VALUES(7,'Old','hidden',$color,1,2,1,5,6,NULL)")
+                sql.execSQL("INSERT INTO habit_entries VALUES(7,'2023-01-01',8,12)")
+                sql.execSQL("INSERT INTO habit_entries VALUES(1,'2023-01-02',0,13)")
+                sql.execSQL("INSERT INTO habit_entries VALUES(1,'$date',1,14)")
+                sql.execSQL("""WITH RECURSIVE days(n) AS
+                    (SELECT 0 UNION ALL SELECT n+1 FROM days WHERE n+1 < ${rows-3})
+                    INSERT INTO habit_entries SELECT 5,date('1960-01-01','+'||n||' days'),1+n%9,100+n FROM days""")
+                sql.execSQL("UPDATE sqlite_sequence SET seq=105 WHERE name='habits'")
+            }
+        } finally { db.close() }
+
+        val repo = legacy()
+        val owner = TrackerOwner(isolated) { repo }
+        val session = repo.binding
+        evidence("id").writeText(session.identity.generation.toString())
+        evidence("identity").writeBytes(File(root,"working-identity-v1").readBytes())
+        evidence("first").writeBytes(owner.safetyBytes())
+        val first = owner.sealCurrent(null,19)
+        owner.submit(session) { adjust(1,date,1) }.join()
+        val image = owner.safetyBytes()
+        val copy = SafetyCodec.decode(image,large)
+        check(copy.entries.size == rows && copy.settings.revision == 20L && copy.sequence == 105)
+        check(copy.entries.single { it.habitId == 7 }.count == 8)
+        check(copy.entries.single { it.dateKey == date && it.habitId == 1 }.count == 2)
+        check(copy.entries.any { it.count == 0 })
+        evidence("old").writeBytes(image)
+        check(owner.sealCurrent(first,20) == Checkpoint(2,20))
+        check(image.size > 65536)
+        if (phase != "full_switch" && phase != "full_edit") arm(phase)
+        timed("adopt") { owner.adopt(session,image,large) }
+        check(!session.active && owner.view.value == null)
+    }
+
+    private suspend fun verifyOriginal() {
+        check(app.getDatabasePath(name).isFile)
+        // Bypass the app initializer solely to inspect the abandoned fixture.
+        val db = Room.databaseBuilder(app,CandidateDatabase::class.java,name).build()
+        try {
+            val captured = db.withTransaction { db.openHelper.readableDatabase.captureSafety() }
+            assertArrayEquals(initial,SafetyCodec.encode(captured,large))
+        } finally { db.close() }
+        check(RecoveryCatalog(isolated).latest() == Checkpoint(2,20))
+        val seals = checkNotNull(root.listFiles()).filter { it.name.startsWith("seal-") }
+        check(seals.size == 2 && seals.any { it.readBytes().contentEquals(initial) })
+        check(seals.any { it.readBytes().contentEquals(evidence("first").readBytes()) })
+        assertArrayEquals(evidence("xml").readBytes(),xml.readBytes())
+        assertArrayEquals(evidence("identity").readBytes(),File(root,"working-identity-v1").readBytes())
+    }
+
+    private fun stored(images: List<ByteArray>, ids: List<String>) {
+        check(images.size == ids.toSet().size && ids.size == images.size)
+        SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.OPEN_READONLY).use { sql ->
+            sql.rawQuery("SELECT epoch FROM head",null).use {
+                check(it.count == 1 && it.moveToFirst() && it.getLong(0) == images.size.toLong())
+            }
+            sql.rawQuery("SELECT epoch,uuid FROM generations ORDER BY epoch",null).use {
+                check(it.count == images.size)
+                while(it.moveToNext()) check(it.getLong(0) == it.position + 1L && it.getString(1) == ids[it.position])
+            }
+            images.forEachIndexed { index, expected ->
+                val out = ByteArrayOutputStream()
+                sql.rawQuery("SELECT n,data FROM parts WHERE epoch=? ORDER BY n",arrayOf((index+1).toString())).use {
+                    check(it.count == (expected.size+65535)/65536)
+                    while(it.moveToNext()) {
+                        check(it.getInt(0) == it.position)
+                        out.write(it.getBlob(1))
+                    }
+                }
+                assertArrayEquals(expected,out.toByteArray())
+            }
+        }
+    }
+
+    private suspend fun inspect() {
+        arm("off")
+        val id = evidence("id").readText()
+        val marker = File(root,"activation-required")
+        val expected = when (phase) {
+            "before" -> "legacy"
+            "marker","directory","schema","first_part","transaction","full_initial" -> "blocked"
+            "committed","readback","first_open" -> "managed"
+            else -> error("unrecognized phase")
+        }
+        val existed = file.exists()
+        check(existed == (phase !in listOf("before","marker","directory")))
+        if (expected == "legacy") {
+            check(!marker.exists() && runCatching { open() }.isFailure)
+            val repo = legacy()
+            try { assertArrayEquals(initial,repo.safetyBytes()) } finally { repo.close() }
+        } else {
+            check(marker.isFile && runCatching { legacy() }.isFailure)
+            if (expected == "blocked") {
+                check(runCatching { open() }.isFailure)
+                if (existed) SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.OPEN_READONLY).use { sql ->
+                    for (table in listOf("head","generations","parts")) {
+                        sql.rawQuery("SELECT count(*) FROM $table",null).use { check(it.moveToFirst() && it.getLong(0)==0L) }
+                    }
+                }
+            } else {
+                val owner = open()
+                check(owner.binding.identity == WorkingIdentity(UUID.fromString(id),1))
+                assertArrayEquals(initial,owner.image(owner.binding))
+                owner.close()
+                stored(listOf(initial),listOf(id))
+            }
+        }
+        check(file.exists() == existed)
+        verifyOriginal()
+        status("state=$expected original+seals+prefs+identity=exact")
+    }
+
+    private fun portable(count: Int): ByteArray {
+        val color = "#%08X".format(java.util.Locale.ROOT,standardColors.first())
+        val entries = ArrayList<BackupEntry>()
+        entries.add(BackupEntry(42,date,1))
+        for (i in 1 until count) {
+            val y = 1950 + i/336
+            val m = (i/28%12+1).toString().padStart(2,'0')
+            val d = (i%28+1).toString().padStart(2,'0')
+            entries.add(BackupEntry(42,"$y-$m-$d",i%9+1))
+        }
+        return BackupCodec.encode(BackupV1("2026-05-01T00:00:00Z",
+            listOf(BackupHabit(42,"Imported","note",color,1,3)),entries,BackupPreferences("Ocean",false)))
+    }
+
+    private fun changedOnly(before: ByteArray, after: ByteArray, count: Int, steps: Long) {
+        val a = SafetyCodec.decode(before,large)
+        val b = SafetyCodec.decode(after,large)
+        val touch = b.entries.single { it.habitId == 1 && it.dateKey == date }
+        check(touch.count == count && touch.updatedAt > 14)
+        val expected = SafetyCopy(a.settings.copy(revision=a.settings.revision+steps), a.sequence, a.habits,
+            a.entries.map { if (it.habitId == 1 && it.dateKey == date) touch else it })
+        assertArrayEquals(SafetyCodec.encode(expected,large),after)
+    }
+
+    private suspend fun capacity() {
+        if (phase == "full_initial") {
+            check(runCatching { setup() }.isFailure)
+            inspect()
+        } else {
+            setup()
+            val owner = open()
+            val first = owner.binding
+            val small = portable(1)
+            owner.confirm(first,owner.prepareImport(first) { small.inputStream() })
+            val session = owner.binding
+            val old = owner.image(session)
+            val ids = listOf(evidence("id").readText(),session.identity.generation.toString())
+            evidence("second").writeBytes(old)
+            evidence("secondId").writeText(ids[1])
+            val token = if (phase == "full_switch") owner.prepareUndo(session) else null
+            arm(phase)
+            val result = runCatching {
+                if (token != null) owner.confirm(session,token)
+                else check(owner.adjust(session,1,date,1))
+            }
+            check(result.isFailure && !session.active)
+            arm("off")
+            stored(listOf(initial,old), ids)
+            verifyCapacity()
+        }
+        val observed = evidence("full").readText()
+        check(observed.startsWith("SQLITE_FULL "))
+        status("failure=$observed")
+    }
+
+    private suspend fun verifyCapacity() {
+        arm("off")
+        val owner = open()
+        val id = evidence("secondId").readText()
+        check(owner.binding.identity == WorkingIdentity(UUID.fromString(id),2))
+        val old = evidence("second").readBytes()
+        assertArrayEquals(old,owner.image(owner.binding))
+        owner.close()
+        stored(listOf(initial,old),listOf(evidence("id").readText(),id))
+        verifyOriginal()
+        status("state=managed epoch=2 unchanged")
+    }
+
+    private suspend fun scale() {
+        status("begin ${memory()}")
+        setup()
+        val owner = timed("firstOpen") { open() }
+        val first = owner.binding
+        check(first.identity.generation.toString() == evidence("id").readText())
+        assertArrayEquals(initial,owner.image(first))
+        status("imageBytes=${initial.size} chunks=${(initial.size+65535)/65536} rows=$rows")
+        timed("oneGenerationRead") { owner.image(first) }
+        timed("oneGenerationAdjust") { check(owner.adjust(first,1,date,1)) }
+        val edited = owner.image(first)
+        changedOnly(initial,edited,3,1)
+        val portable = portable(rows)
+        val token = timed("stage") { owner.prepareImport(first) { portable.inputStream() } }
+        timed("commit") { owner.confirm(first,token) }
+        val second = owner.binding
+        val incoming = owner.image(second)
+        val imported = SafetyCodec.decode(incoming,true)
+        check(imported.entries.size == rows && imported.habits.single().weeklyGoal == 3)
+        check(imported.entries.single { it.dateKey == date }.count == 1)
+        timed("undo") { owner.confirm(second,owner.prepareUndo(second)) }
+        val third = owner.binding
+        assertArrayEquals(edited,owner.image(third))
+        timed("redo") { owner.confirm(third,owner.prepareUndo(third)) }
+        val fourth = owner.binding
+        assertArrayEquals(incoming,owner.image(fourth))
+        timed("fourGenerationRead") { owner.image(fourth) }
+        val start = now()
+        val elapsed = coroutineScope {
+            List(6) { async(start=CoroutineStart.UNDISPATCHED) {
+                check(owner.adjust(fourth,1,date,1))
+                now()-start
+            } }.awaitAll()
+        }
+        status("burstMs=${now()-start} completionMs=${elapsed.joinToString(",")} ${memory()}")
+        val after = owner.image(fourth)
+        changedOnly(incoming,after,7,6)
+        timed("fourGenerationDecrement") { check(owner.adjust(fourth,1,date,-1)) }
+        val final = owner.image(fourth)
+        changedOnly(incoming,final,6,7)
+        owner.close()
+        val ids = listOf(first,second,third,fourth).map { it.identity.generation.toString() }
+        val images = listOf(edited,incoming,edited,final)
+        stored(images,ids)
+        evidence("ids").writeText(ids.joinToString(","))
+        images.forEachIndexed { i, image -> evidence("epoch$i").writeBytes(image) }
+        verifyOriginal()
+        status("retained=4 ledgerBytes=${file.length()} ${memory()}")
+    }
+
+    private suspend fun scaleInspect() {
+        val ids = evidence("ids").readText().split(",")
+        val images = List(4) { evidence("epoch$it").readBytes() }
+        val owner = timed("fourGenerationReopen") { open() }
+        check(owner.binding.identity == WorkingIdentity(UUID.fromString(ids.last()),4))
+        assertArrayEquals(images.last(),owner.image(owner.binding))
+        owner.close()
+        stored(images,ids)
+        verifyOriginal()
+        // Even though epoch 4 is free-compatible, a protected Pro-only image bars access.
+        check(prefs.edit().putBoolean("premium_unlocked",false).commit())
+        check(runCatching { open() }.isFailure)
+        check(runCatching { legacy() }.isFailure)
+        stored(images,ids)
+        check(prefs.edit().putBoolean("premium_unlocked",true).commit())
+        val restored = open()
+        assertArrayEquals(images.last(),restored.image(restored.binding))
+        restored.close()
+        check(prefs.all == mapOf("premium_unlocked" to true,"weekly_goal_1" to 7,"unrelated" to "unchanged"))
+        stored(images,ids)
+        status("reopened=4 accessBlockedThenRestored=exact ${memory()}")
+    }
+
+    @Test fun reliability() = runBlocking {
+        if (sandbox == null) return@runBlocking
+        when (args.getString("mode")) {
+            "pause" -> {
+                setup()
+                open().close()
+                error("barrier not reached")
+            }
+            "capacity" -> capacity()
+            "measure" -> scale()
+            "inspect" -> when (phase) {
+                "scale" -> scaleInspect()
+                "full_switch","full_edit" -> verifyCapacity()
+                else -> inspect()
+            }
+            else -> error("invalid host argument")
+        }
+    }
+}
