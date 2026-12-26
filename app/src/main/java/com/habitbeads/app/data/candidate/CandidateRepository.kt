@@ -116,6 +116,11 @@ internal class CandidateRepository private constructor(
             true
         }
 
+    suspend fun safetyBytes(): ByteArray {
+        val copy = transaction { db.openHelper.readableDatabase.captureSafety() }
+        return com.habitbeads.app.backup.SafetyCodec.encode(copy, loadPremiumUnlocked(context))
+    }
+
     suspend fun exportState() = transaction { boundedState(it) }
 
     suspend fun reviewState() = transaction { settings ->

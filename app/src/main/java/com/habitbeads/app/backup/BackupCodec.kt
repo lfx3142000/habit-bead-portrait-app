@@ -166,7 +166,7 @@ internal object BackupCodec {
     }
 
     // Gregorian civil dates, including pre-1582 dates, without a time-zone conversion.
-    private fun checkDate(value: String) {
+    internal fun checkDate(value: String) {
         require(datePattern.matches(value))
         val year = value.substring(0, 4).toInt()
         val month = value.substring(5, 7).toInt()

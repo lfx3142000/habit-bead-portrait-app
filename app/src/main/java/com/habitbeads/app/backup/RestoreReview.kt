@@ -43,7 +43,7 @@ internal class RestoreReview(
     }
 }
 
-private val standardColors by lazy {
+internal val standardColors by lazy {
     AppThemeChoice.values().flatMap { habitColorsForTheme(it) }.map { it.toArgb() }.toSet() +
         defaultHabits().map { it.color.toArgb() }
 }

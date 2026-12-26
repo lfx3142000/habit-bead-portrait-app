@@ -6,6 +6,7 @@ import com.habitbeads.app.data.TrackerOwner
 import android.content.ContextWrapper
 import android.content.SharedPreferences
 import androidx.compose.ui.graphics.toArgb
+import androidx.room.withTransaction
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -404,6 +405,108 @@ class CandidateRepositoryTest {
             }
             assertEquals(original,state())
             assertEquals(flags,prefs.all)
+        }
+    }
+
+    // The only reconstruction path is in androidTest and always targets a fresh memory DB.
+    private suspend fun reconstruct(bytes: ByteArray, paid: Boolean) {
+        val copy = SafetyCodec.decode(bytes, paid)
+        val scratch = androidx.room.Room.inMemoryDatabaseBuilder(context, CandidateDatabase::class.java).build()
+        try {
+            scratch.withTransaction {
+                val sql = scratch.openHelper.writableDatabase
+                for (h in copy.habits) sql.execSQL("INSERT INTO habits VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    arrayOf<Any?>(h.id,h.name,h.subtitle,h.colorArgb,h.target,h.displayOrder,
+                        if (h.isArchived) 1 else 0,h.createdAt,h.updatedAt,h.weeklyGoal))
+                for (e in copy.entries) sql.execSQL("INSERT INTO habit_entries VALUES(?,?,?,?)",
+                    arrayOf<Any>(e.habitId,e.dateKey,e.count,e.updatedAt))
+                val s = copy.settings
+                sql.execSQL("INSERT INTO tracker_settings VALUES(?,?,?,?,?,?)",
+                    arrayOf<Any>(s.id,s.theme,if (s.showBeadNumbers) 1 else 0,
+                        if (s.initialized) 1 else 0,if (s.legacyImported) 1 else 0,s.revision))
+                sql.execSQL("DELETE FROM sqlite_sequence WHERE name='habits'")
+                copy.sequence?.let { sql.execSQL("INSERT INTO sqlite_sequence VALUES('habits',?)", arrayOf<Any>(it)) }
+            }
+            val recaptured = scratch.withTransaction { scratch.openHelper.readableDatabase.captureSafety() }
+            assertArrayEquals(bytes, SafetyCodec.encode(recaptured, paid))
+        } finally { scratch.close() }
+    }
+
+    @Test fun safetyFree() = fixture { safetyFixture(false, false) }
+    @Test fun safetyPaid() = fixture { safetyFixture(true, false) }
+    @Test fun safetyArchivedOnly() = fixture { safetyFixture(true, true) }
+
+    private suspend fun safetyFixture(paid: Boolean, archived: Boolean) {
+        prefs.edit().putBoolean("premium_unlocked",paid).putString("other","sentinel").commit()
+        val shade = if (paid) -1234567 else color
+        helper.createDatabase(file,1).use {
+            it.execSQL("""INSERT INTO habits VALUES
+                (7,'Same','B',$shade,1,1,0,123,456),(41,'Same','A',$shade,1,0,0,234,567),
+                (86,'Old','',$shade,1,1,1,345,678)""")
+            it.execSQL("UPDATE sqlite_sequence SET seq=103 WHERE name='habits'")
+            it.execSQL("""INSERT INTO habit_entries VALUES
+                (86,'2024-02-29',8,321),(7,'2021-04-03',0,654),(41,'2020-01-01',9,987)""")
+            if (archived) it.execSQL("UPDATE habits SET isArchived=1")
+        }
+        session {
+            if (!archived) setGoal(41,6)
+            theme(AppThemeChoice.Grape)
+            numbers(true)
+            val owner = TrackerOwner(isolated) { this }
+            val before = state()
+            val flags = prefs.all.toMap()
+            val bytes = owner.safetyBytes()
+            val copy = SafetyCodec.decode(bytes,paid)
+            assertEquals(before.settings,copy.settings)
+            assertEquals(103,copy.sequence)
+            assertEquals(listOf(7,41,86),copy.habits.map { it.id })
+            assertEquals(listOf(1,0,1),copy.habits.map { it.displayOrder })
+            assertEquals(listOf(0,9,8),copy.entries.map { it.count })
+            assertEquals(listOf(654L,987L,321L),copy.entries.map { it.updatedAt })
+            assertEquals(if (archived) 3 else 1,copy.habits.count { it.isArchived })
+            assertEquals(before.habits,copy.habits.filterNot { it.isArchived }.sortedBy { it.displayOrder })
+            if (paid) assertTrue(runCatching { SafetyCodec.decode(bytes,false) }.isFailure)
+            reconstruct(bytes,paid)
+            assertArrayEquals(bytes,owner.safetyBytes())
+            assertEquals(before,state())
+            assertEquals(flags,prefs.all)
+        }
+    }
+
+    @Test fun safetyEmptyAndMalformed() = fixture {
+        helper.createDatabase(file,1).close()
+        session {
+            val before = state()
+            val bytes = safetyBytes()
+            reconstruct(bytes,false)
+            assertTrue(SafetyCodec.decode(bytes,false).habits.isEmpty())
+            fun reject(input: ByteArray) {
+                assertTrue(runCatching { SafetyCodec.decode(input,false) }.isFailure)
+            }
+            reject(bytes.copyOf(bytes.size-1))
+            reject(bytes + 0.toByte())
+            reject(ByteArray(BackupCodec.MAX_BYTES+1))
+            reject(BackupCodec.encode(before.toBackup()))
+            assertTrue(runCatching { BackupCodec.decode(bytes.inputStream()) }.isFailure)
+            for (offset in listOf(0,7,11,22)) {
+                val body = bytes.copyOf(bytes.size-32)
+                body[offset] = -1
+                reject(body + java.security.MessageDigest.getInstance("SHA-256").digest(body))
+            }
+            val h = CandidateHabit(1,"X","",color,1,0,false,1,1,null)
+            val e = com.habitbeads.app.data.HabitEntryEntity(1,date,2,3)
+            val rows = (1..101).map { h.copy(id=it) }
+            fun invalid(copy: SafetyCopy, paid: Boolean = true) {
+                assertTrue(runCatching { SafetyCodec.encode(copy,paid) }.isFailure)
+            }
+            invalid(SafetyCopy(before.settings,101,rows,emptyList()))
+            invalid(SafetyCopy(before.settings,6,rows.take(6),emptyList()),false)
+            invalid(SafetyCopy(before.settings,1,listOf(h,h),emptyList()))
+            invalid(SafetyCopy(before.settings,0,listOf(h),emptyList()))
+            invalid(SafetyCopy(before.settings,1,listOf(h),listOf(e,e)))
+            invalid(SafetyCopy(before.settings,1,listOf(h),listOf(e.copy(habitId=4))))
+            invalid(SafetyCopy(before.settings,1,listOf(h),List(100001) { e }))
+            assertEquals(before,state())
         }
     }
 }

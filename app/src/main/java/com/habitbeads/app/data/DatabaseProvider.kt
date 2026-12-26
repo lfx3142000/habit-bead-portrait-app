@@ -53,7 +53,13 @@ internal class TrackerOwner(
     val error = problem.asStateFlow()
     private val repository = scope.async(Dispatchers.IO) { open() }
 
-    // Join the same FIFO mutex on Main as submit. Release it before CPU work.
+    // Join the same FIFO mutex on Main as submit.
+    suspend fun safetyBytes(): ByteArray = withContext(Dispatchers.Main.immediate) {
+        queue.withLock {
+            withContext(Dispatchers.IO) { repository.await().safetyBytes() }
+        }
+    }
+
     suspend fun exportBytes(): ByteArray {
         val data = withContext(Dispatchers.Main.immediate) {
             queue.withLock {
