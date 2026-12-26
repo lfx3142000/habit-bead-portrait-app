@@ -35,10 +35,11 @@ class AdoptionReliabilityTest {
     private val xml = File(app.applicationInfo.dataDir, "shared_prefs/$name.xml")
     private fun evidence(label: String) = File(root, "test-$label")
     private val phase get() = checkNotNull(args.getString("phase"))
-    private val large get() = phase == "scale" || phase == "segments"
-    private val rows get() = if (large) 20000 else 3000
+    private val large get() = phase in listOf("scale","segments","daily")
+    private val rows get() = if (phase == "daily") 450 else if (large) 20000 else 3000
     private val date = "2024-02-29"
     private val initial get() = evidence("old").readBytes()
+    private fun allocated() = android.os.Debug.getRuntimeStat("art.gc.bytes-allocated")?.toLongOrNull() ?: 0L
     private fun now() = SystemClock.elapsedRealtime()
     private fun status(message: String) {
         inst.sendStatus(2, android.os.Bundle().apply {
@@ -51,9 +52,10 @@ class AdoptionReliabilityTest {
         return "rssKiB=${kb("VmRSS:")} peakRssKiB=${kb("VmHWM:")}"
     }
     private suspend fun <T> timed(label: String, work: suspend () -> T): T {
+        val allocatedBefore = allocated()
         val start = now()
         val result = work()
-        if (large) status("$label ms=${now()-start} ${memory()}")
+        if (large) status("$label ms=${now()-start} allocKiB=${(allocated()-allocatedBefore)/1024} ${memory()}")
         return result
     }
 
@@ -102,7 +104,7 @@ class AdoptionReliabilityTest {
         check(copy.entries.any { it.count == 0 })
         evidence("old").writeBytes(image)
         check(owner.sealCurrent(first,20) == Checkpoint(2,20))
-        check(image.size > 65536)
+        if (phase != "daily") check(image.size > 65536)
         if (!phase.startsWith("segment") && phase !in listOf("full_switch","full_edit","full_segment")) arm(phase)
         timed("adopt") { owner.adopt(session,image,large) }
         check(!session.active && owner.view.value == null)
@@ -303,6 +305,7 @@ class AdoptionReliabilityTest {
         val fourth = owner.binding
         assertArrayEquals(incoming,owner.image(fourth))
         timed("fourGenerationRead") { owner.image(fourth) }
+        val startAllocation = allocated()
         val start = now()
         val elapsed = coroutineScope {
             List(6) { async(start=CoroutineStart.UNDISPATCHED) {
@@ -310,7 +313,7 @@ class AdoptionReliabilityTest {
                 now()-start
             } }.awaitAll()
         }
-        status("burstMs=${now()-start} completionMs=${elapsed.joinToString(",")} ${memory()}")
+        status("burstMs=${now()-start} allocKiB=${(allocated()-startAllocation)/1024} completionMs=${elapsed.joinToString(",")} ${memory()}")
         val after = owner.image(fourth)
         changedOnly(incoming,after,7,6)
         timed("fourGenerationDecrement") { check(owner.adjust(fourth,1,date,-1)) }
@@ -479,6 +482,7 @@ class AdoptionReliabilityTest {
         val session = owner.binding
         timed("seal4096") { check(owner.adjust(session,1,date,-1)) }
         check(owner.binding === session)
+        val startAllocation = allocated()
         val start = now()
         val elapsed = coroutineScope {
             List(24) { i -> async(start=CoroutineStart.UNDISPATCHED) {
@@ -486,7 +490,7 @@ class AdoptionReliabilityTest {
                 now()-start
             } }.awaitAll()
         }
-        status("sustainedMs=${now()-start} completionMs=${elapsed.joinToString(",")} ${memory()}")
+        status("sustainedMs=${now()-start} allocKiB=${(allocated()-startAllocation)/1024} completionMs=${elapsed.joinToString(",")} ${memory()}")
         val image = owner.image(session)
         owner.close()
         audit(4120,image)
@@ -520,7 +524,7 @@ class AdoptionReliabilityTest {
     }
 
     private suspend fun rejectDamage() {
-        // Only the closed synthetic ledger is damaged, after successful cold inspection.
+        // Verify both warm and cold detection, using only the disposable ledger.
         fun sql(statement: String) {
             SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.OPEN_READWRITE).use { it.execSQL(statement) }
         }
@@ -534,10 +538,13 @@ class AdoptionReliabilityTest {
             "UPDATE bead_changes SET changedAt=123 WHERE revision=8",
             "UPDATE head SET stamp=(SELECT stamp FROM segment_parts WHERE revision=4097 LIMIT 1)"
         )) {
+            val warm = open()
             sql("DROP TRIGGER protect_segment_parts_UPDATE")
             sql("DROP TRIGGER protect_segment_parts_DELETE")
             sql("DROP TRIGGER protect_bead_changes_UPDATE")
             sql(change)
+            check(runCatching { warm.image(warm.binding) }.isFailure) { change }
+            warm.close()
             val attempt = runCatching { open() }
             attempt.getOrNull()?.close()
             check(attempt.isFailure) { change }
@@ -584,7 +591,7 @@ class AdoptionReliabilityTest {
             "capacity" -> capacity()
             "measure" -> scale()
             "inspect" -> when (phase) {
-                "scale" -> scaleInspect()
+                "scale","daily" -> scaleInspect()
                 "full_switch","full_edit" -> verifyCapacity()
                 else -> inspect()
             }

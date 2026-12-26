@@ -9,8 +9,24 @@ import com.habitbeads.app.data.HabitEntryEntity
 import java.security.MessageDigest
 
 private const val SEGMENT = 4096
-private fun hash(bytes: ByteArray) =
-    java.math.BigInteger(1, MessageDigest.getInstance("SHA-256").digest(bytes)).toString(16)
+private val digests = object : ThreadLocal<MessageDigest>() {
+    override fun initialValue() = MessageDigest.getInstance("SHA-256")
+}
+
+// Preserve the exact lowercase, unpadded representation of existing stamps.
+private fun hash(bytes: ByteArray): String {
+    val digest = checkNotNull(digests.get()).digest(bytes)
+    val digits = "0123456789abcdef"
+    val out = CharArray(64)
+    for (i in digest.indices) {
+        val v = digest[i].toInt() and 255
+        out[i*2] = digits[v ushr 4]
+        out[i*2+1] = digits[v and 15]
+    }
+    var first = 0
+    while (first < 63 && out[first] == '0') first++
+    return String(out,first,64-first)
+}
 
 private fun stamp(id: WorkingIdentity, revision: Long, digest: String) =
     "${id.epoch}|${id.generation}|$revision|$digest"
@@ -41,12 +57,12 @@ private fun Cursor.text(index: Int): String {
 // Projection over a validated base. A physically present zero is distinct from
 // an absent row. Only an actual 1 -> 0 transition removes the entry.
 private class Projection(val copy: SafetyCopy) {
-    private val changes = mutableMapOf<Pair<Int,String>,HabitEntryEntity?>()
+    private val changes = mutableMapOf<Int,MutableMap<String,HabitEntryEntity?>>()
     private var size = copy.entries.size
 
     private fun find(cell: Cell): HabitEntryEntity? {
-        val k = cell.habit to cell.date
-        if (changes.containsKey(k)) return changes[k]
+        val touched = changes[cell.habit]
+        if (touched != null && touched.containsKey(cell.date)) return touched[cell.date]
         val index = copy.entries.binarySearch {
             val byId = it.habitId.compareTo(cell.habit)
             if (byId != 0) byId else it.dateKey.compareTo(cell.date)
@@ -67,16 +83,18 @@ private class Projection(val copy: SafetyCopy) {
         if (find(cell) == null) size++
         if (change.after == 0) size--
         check(size in 0..BackupCodec.MAX_ENTRIES)
-        changes[cell.habit to cell.date] = if (change.after == 0) null
+        changes.getOrPut(cell.habit) { mutableMapOf() }[cell.date] = if (change.after == 0) null
             else HabitEntryEntity(cell.habit,cell.date,change.after,change.time)
     }
 
     fun image(revision: Long, paid: Boolean): ByteArray {
-        val entries = copy.entries.filterNot { changes.containsKey(it.habitId to it.dateKey) } +
-            changes.values.filterNotNull()
+        val entries = ArrayList<HabitEntryEntity>(size)
+        for (e in copy.entries) if (changes[e.habitId]?.containsKey(e.dateKey) != true) entries.add(e)
+        for (days in changes.values) days.values.filterNotNullTo(entries)
         check(entries.size == size)
+        entries.sortWith(compareBy({ it.habitId },{ it.dateKey }))
         return SafetyCodec.encode(SafetyCopy(copy.settings.copy(revision=revision),copy.sequence,
-            copy.habits,entries.sortedWith(compareBy({ it.habitId },{ it.dateKey }))),paid)
+            copy.habits,entries),paid)
     }
 }
 
@@ -137,9 +155,40 @@ internal class Generation private constructor(
     // rehashed to its exact stamp under the same identity and access.
     class Verifier {
         private class Proof(val id: WorkingIdentity, val digest: String, val paid: Boolean,
-                            val original: Long, val anchor: Long, val anchorKey: String, val tail: String)
+                            val original: Long, val anchor: Long, val anchorKey: String, val tail: String,
+                            val prefix: ByteArray)
         private val proofs = mutableMapOf<Long,Proof>()
         private var active: Pair<Proof,SafetyCopy>? = null
+
+        // Recompute an exact typed fingerprint, never compare against a digest
+        // supplied by SQLite. Fixed 256-row batches keep CursorWindow bounded.
+        // Hex encodes text including delimiters, embedded NULs and non-ASCII bytes.
+        // This is only a lease-local shortcut for a previously replayed prefix.
+        private fun fingerprint(db: SQLiteDatabase, epoch: Long, start: Long, end: Long): ByteArray {
+            val digest = MessageDigest.getInstance("SHA-256")
+            var from = start
+            while (from < end) {
+                val to = from + 256
+                check(to <= end)
+                db.rawQuery("""SELECT count(*),CAST(group_concat(line,';') AS BLOB) FROM (
+                    SELECT CASE WHEN typeof(epoch)='integer' AND typeof(uuid)='text'
+                    AND typeof(revision)='integer' AND typeof(prior)='text'
+                    AND typeof(habit)='integer' AND typeof(day)='text' AND typeof(was)='integer'
+                    AND typeof(afterCount)='integer' AND typeof(changedAt)='integer'
+                    AND typeof(stamp)='text' THEN
+                    epoch||','||hex(uuid)||','||revision||','||hex(prior)||','||habit||','||
+                    hex(day)||','||was||','||afterCount||','||changedAt||','||hex(stamp)
+                    ELSE '!' END AS line FROM bead_changes
+                    WHERE epoch=? AND revision>? AND revision<=? ORDER BY revision)""",
+                    arrayOf(epoch.toString(),from.toString(),to.toString())).use { rows ->
+                    check(rows.moveToFirst() && rows.getInt(0) == 256)
+                    digest.update(rows.getBlob(1))
+                    digest.update(0.toByte())
+                }
+                from = to
+            }
+            return digest.digest()
+        }
 
         private fun loadSeal(db: SQLiteDatabase, id: WorkingIdentity, revision: Long, prior: String): ByteArray {
             val out = java.io.ByteArrayOutputStream()
@@ -169,6 +218,9 @@ internal class Generation private constructor(
             val prior = proofs[id.epoch]?.takeIf { it.id == id && it.digest == digest && it.paid == paid }
             var copy = if (prior == null) SafetyCodec.decode(bytes,paid) else null
             val original = copy?.settings?.revision ?: checkNotNull(prior).original
+            if (prior != null && prior.anchor > original) {
+                check(prior.prefix.contentEquals(fingerprint(db,id.epoch,original,prior.anchor)))
+            }
             var revision = original
             var anchorKey = stamp(id,revision,digest)
             check(anchorKey == baseKey)
@@ -181,6 +233,23 @@ internal class Generation private constructor(
                 }
                 val knownSeal = prior != null && revision < prior.anchor
                 var tail = anchorKey
+                if (knownSeal) {
+                    val last = revision + SEGMENT
+                    db.rawQuery("SELECT prior FROM bead_changes WHERE epoch=? AND revision=?",
+                        arrayOf(id.epoch.toString(),(revision+1).toString())).use { first ->
+                        check(first.moveToFirst() && first.text(0) == anchorKey)
+                    }
+                    val link = db.rawQuery("SELECT stamp FROM bead_changes WHERE epoch=? AND revision=?",
+                        arrayOf(id.epoch.toString(),last.toString())).use { c ->
+                        check(c.count == 1 && c.moveToFirst())
+                        c.text(0)
+                    }
+                    image = loadSeal(db,id,last,link)
+                    anchorKey = sealStamp(id,last,link,image)
+                    revision = last
+                    parts += (image.size+65535)/65536
+                    continue
+                }
                 val log = mutableListOf<Change>()
                 var count = 0
                 db.rawQuery("""SELECT uuid,revision,prior,habit,day,was,afterCount,changedAt,stamp,epoch
@@ -197,12 +266,12 @@ internal class Generation private constructor(
                         BackupCodec.checkDate(change.cell.date)
                         tail = change.key(id)
                         check(tail == c.text(8))
-                        if (!knownSeal) log.add(change)
+                        log.add(change)
                     }
                 }
                 if (count == SEGMENT) {
                     val next = loadSeal(db,id,revision+SEGMENT,tail)
-                    if (!knownSeal) {
+                    run {
                         val state = Projection(copy ?: SafetyCodec.decode(image,paid))
                         log.forEach(state::apply)
                         check(state.image(revision+SEGMENT,paid).contentEquals(next))
@@ -214,11 +283,12 @@ internal class Generation private constructor(
                     parts += (image.size+65535)/65536
                     continue
                 }
-                check(!knownSeal)
                 if (current && copy == null) copy = SafetyCodec.decode(image,paid)
                 val result = Generation(id,image,paid,revision,tail,log,copy,revision-original,parts)
                 if (log.isNotEmpty() && prior?.tail != tail) result.projection
-                val verified = Proof(id,digest,paid,original,revision,anchorKey,tail)
+                val prefix = if (prior != null && revision == prior.anchor) prior.prefix
+                    else fingerprint(db,id.epoch,original,revision)
+                val verified = Proof(id,digest,paid,original,revision,anchorKey,tail,prefix)
                 proofs[id.epoch] = verified
                 if (current) active = verified to checkNotNull(copy)
                 return result

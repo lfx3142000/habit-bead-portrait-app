@@ -36,7 +36,6 @@ internal object BackupCodec {
     const val MAX_BYTES = 8 * 1024 * 1024
     const val MAX_HABITS = 100
     const val MAX_ENTRIES = 100_000
-    private val datePattern = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")
     private val timestamp = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z")
     private val color = Regex("#[0-9A-Fa-f]{8}")
     private val themes = setOf("Warm", "Ocean", "Forest", "Grape")
@@ -167,10 +166,15 @@ internal object BackupCodec {
 
     // Gregorian civil dates, including pre-1582 dates, without a time-zone conversion.
     internal fun checkDate(value: String) {
-        require(datePattern.matches(value))
-        val year = value.substring(0, 4).toInt()
-        val month = value.substring(5, 7).toInt()
-        val day = value.substring(8).toInt()
+        require(value.length == 10 && value[4] == '-' && value[7] == '-')
+        fun digit(i: Int): Int {
+            val c = value[i]
+            require(c in '0'..'9')
+            return c - '0'
+        }
+        val year = digit(0)*1000 + digit(1)*100 + digit(2)*10 + digit(3)
+        val month = digit(5)*10 + digit(6)
+        val day = digit(8)*10 + digit(9)
         require(year > 0 && month in 1..12)
         val leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
         val last = when (month) {

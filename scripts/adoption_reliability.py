@@ -60,29 +60,20 @@ def install(root):
 
 failures = []
 install("app/build/outputs/apk")
-try:
-    cmd = command(str(uuid.uuid4()),"scale")
-    seen = set()
-    run(cmd,"scale","measure",seen)
-    call("shell","am","force-stop",pkg)
-    run(cmd,"scale","inspect",seen)
-    print("PASS scale ordinary build and fresh process")
-except Exception as exc:
-    print("FAILED scale",exc)
-    failures.append("scale")
-    call("shell","am","force-stop",pkg)
-
-try:
-    cmd = command(str(uuid.uuid4()),"segments")
-    seen = set()
-    run(cmd,"segments","measure",seen)
-    call("shell","am","force-stop",pkg)
-    run(cmd,"segments","inspect",seen)
-    print("PASS segments ordinary build and fresh process")
-except Exception as exc:
-    print("FAILED segments",exc)
-    failures.append("segments")
-    call("shell","am","force-stop",pkg)
+for trial in range(1,3):
+    for phase in ("daily","scale","segments"):
+        try:
+            print("PROFILE",trial,phase)
+            cmd = command(str(uuid.uuid4()),phase)
+            seen = set()
+            run(cmd,phase,"measure",seen)
+            call("shell","am","force-stop",pkg)
+            run(cmd,phase,"inspect",seen)
+            print("PASS",phase,trial,"ordinary build and fresh process")
+        except Exception as exc:
+            print("FAILED",phase,exc)
+            failures.append(phase)
+            call("shell","am","force-stop",pkg)
 
 install("probe")
 for phase in ("before","marker","directory","schema","first_part","transaction",

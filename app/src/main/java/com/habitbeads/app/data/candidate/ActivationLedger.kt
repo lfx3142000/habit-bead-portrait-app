@@ -131,7 +131,15 @@ internal class ActivationLedger(private val context: Context, private val lease:
 
     fun selected(paid: Boolean): Selection {
         guard(paid)
-        return open(false).use { read(it, paid) }.also { guard(paid) }
+        return open(false).use { snapshot ->
+            snapshot.beginTransaction()
+            try {
+                val verified = read(snapshot,paid)
+                guard(paid)
+                snapshot.setTransactionSuccessful()
+                verified
+            } finally { snapshot.endTransaction() }
+        }
     }
 
     fun commit(expected: Generation?, next: Generation, paid: Boolean, checkActive: () -> Unit) {

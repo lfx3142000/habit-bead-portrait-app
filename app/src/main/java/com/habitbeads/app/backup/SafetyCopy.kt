@@ -18,6 +18,10 @@ internal class SafetyCopy(
     val entries: List<HabitEntryEntity>
 )
 
+internal class RecoveryAccessRequired : IllegalArgumentException(
+    "Access is required for retained habits. Your trackers remain on this device. Check access and try again."
+)
+
 internal object SafetyCodec {
     private const val MAGIC = 0x48425346 // HBSF
     private const val VERSION = 1
@@ -39,9 +43,7 @@ internal object SafetyCodec {
             }
             require(h.target == 1 && h.displayOrder >= 0 && h.createdAt >= 0 && h.updatedAt >= 0)
             require(h.weeklyGoal == null || h.weeklyGoal in 1..7)
-            require(premium || h.colorArgb in standardColors)
         }
-        require(premium || copy.habits.count { !it.isArchived } <= 5)
         require(if (copy.sequence == null) last == 0 else copy.sequence in last until Int.MAX_VALUE)
         var prior = 0
         var day = ""
@@ -52,6 +54,8 @@ internal object SafetyCodec {
             prior = e.habitId
             day = e.dateKey
         }
+        if (!premium && (copy.habits.count { !it.isArchived } > 5 ||
+            copy.habits.any { it.colorArgb !in standardColors })) throw RecoveryAccessRequired()
     }
 
     private fun DataOutputStream.text(value: String) {
@@ -62,6 +66,7 @@ internal object SafetyCodec {
 
     internal fun strictText(bytes: ByteArray): String {
         require(bytes.size <= 280)
+        if (bytes.size == 10 && bytes.all { it >= 0 }) return String(bytes,Charsets.US_ASCII)
         return Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
     }
 
@@ -76,7 +81,7 @@ internal object SafetyCodec {
     fun encode(copy: SafetyCopy, premium: Boolean): ByteArray {
         valid(copy, premium)
         // Fixed-width numbers, bounded strings and row caps bound the payload below 4 MiB.
-        val buffer = ByteArrayOutputStream()
+        val buffer = ByteArrayOutputStream(256 + copy.habits.size*160 + copy.entries.size*28)
         with(DataOutputStream(buffer)) {
             writeInt(MAGIC)
             writeInt(VERSION)

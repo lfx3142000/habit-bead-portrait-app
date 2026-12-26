@@ -122,10 +122,16 @@ internal suspend fun reconstruct(context: Context, bytes: ByteArray, paid: Boole
             for (h in copy.habits) sql.execSQL("INSERT INTO habits VALUES(?,?,?,?,?,?,?,?,?,?)",
                 arrayOf<Any?>(h.id,h.name,h.subtitle,h.colorArgb,h.target,h.displayOrder,
                     if (h.isArchived) 1 else 0,h.createdAt,h.updatedAt,h.weeklyGoal))
-            for (e in copy.entries) {
-                currentCoroutineContext().ensureActive()
-                sql.execSQL("INSERT INTO habit_entries VALUES(?,?,?,?)",
-                arrayOf<Any>(e.habitId,e.dateKey,e.count,e.updatedAt))
+            sql.compileStatement("INSERT INTO habit_entries VALUES(?,?,?,?)").use { insert ->
+                val job = currentCoroutineContext()
+                for (e in copy.entries) {
+                    job.ensureActive()
+                    insert.bindLong(1,e.habitId.toLong())
+                    insert.bindString(2,e.dateKey)
+                    insert.bindLong(3,e.count.toLong())
+                    insert.bindLong(4,e.updatedAt)
+                    insert.executeInsert()
+                }
             }
             val s = copy.settings
             sql.execSQL("INSERT INTO tracker_settings VALUES(?,?,?,?,?,?)",
