@@ -63,7 +63,7 @@ patch("ActivationLedger.kt", [
             check(folder.mkdir())
             sync(root)
             adoptionBarrier(context,"directory")'''),
-    ('db.version = 1\n                sync(folder)', '''db.version = 1
+    ('db.version = 2\n                sync(folder)', '''db.version = 2
                 sync(folder)
                 adoptionBarrier(context,"schema")'''),
     ('if (expected == null) check(next.id == lease.binding.identity)', '''capped(context,db) { forceGrowth ->

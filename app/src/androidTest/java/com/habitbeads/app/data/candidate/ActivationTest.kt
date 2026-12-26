@@ -177,6 +177,7 @@ class ActivationTest {
         reopened.confirm(reopened.binding,reopened.prepareImport(reopened.binding) { input() })
         reopened.close()
         check(runCatching { sql("DELETE FROM parts WHERE epoch=1") }.isFailure)
+        sql("DROP TRIGGER protect_parts_UPDATE")
         sql("UPDATE parts SET data=zeroblob(42) WHERE epoch=2")
         check(runCatching { open() }.isFailure)
         check(file.renameTo(File(root,"damaged")))
@@ -198,10 +199,160 @@ class ActivationTest {
         check(runCatching { owner.image(session) }.isFailure)
         check(prefs.edit().putBoolean("premium_unlocked",true).commit())
         assertArrayEquals(copy,owner.image(session))
+        sql("DROP TRIGGER protect_parts_UPDATE")
         sql("UPDATE parts SET data=zeroblob(length(data)) WHERE epoch=2")
         check(runCatching { owner.image(session) }.isFailure)
         check(runCatching { owner.adjust(session,1,date,1) }.isFailure)
         owner.close()
+    }
+
+    @Test fun differentialBeadsAndRetainedHistory() = fixture {
+        bootstrap()
+        val owner = open()
+        val session = owner.binding
+        val reference = object : ContextWrapper(isolated) {
+            override fun getNoBackupFilesDir() = File(root,"reference").apply { mkdirs() }
+        }
+        val lease = WorkingLease.acquire(reference,name)
+        var image = original.readBytes()
+        var writes = 0
+        try {
+            suspend fun step(id: Int, day: String, delta: Int) {
+                val repo = runCatching { CandidateRepository.adjustedClone(reference,lease,image,false,id,day,delta) }
+                val start = System.currentTimeMillis()
+                val managed = runCatching { owner.adjust(session,id,day,delta) }
+                val end = System.currentTimeMillis()
+                check(repo.isSuccess == managed.isSuccess)
+                val fresh = owner.image(session)
+                if (repo.isFailure || repo.getOrNull() == null) {
+                    check(managed.getOrNull() != true)
+                    assertArrayEquals(image,fresh)
+                    return
+                }
+                check(managed.getOrThrow())
+                val expected = SafetyCodec.decode(checkNotNull(repo.getOrThrow()),false)
+                val actual = SafetyCodec.decode(fresh,false)
+                val entries = expected.entries.map { entry ->
+                    if (entry.habitId == id && entry.dateKey == day) {
+                        val updated = actual.entries.single { it.habitId == id && it.dateKey == day }
+                        check(updated.updatedAt in start..end)
+                        entry.copy(updatedAt=updated.updatedAt)
+                    } else entry
+                }
+                assertArrayEquals(SafetyCodec.encode(SafetyCopy(expected.settings,expected.sequence,
+                    expected.habits,entries),false), fresh)
+                image = fresh
+                writes++
+            }
+            step(1,"2023-01-02",-1) // persisted zero remains present
+            step(1,"2023-01-02",1)
+            step(1,"2023-01-02",-1)
+            step(1,date,-1)
+            step(1,date,-1)
+            repeat(10) { step(1,date,1) }
+            step(1,"2000-02-29",1)
+            step(1,"1900-02-29",1)
+            step(7,date,1)
+            step(999,date,1)
+            step(1,date,2)
+            check(writes == 13)
+        } finally { lease.release() }
+        owner.close()
+        val again = open()
+        assertArrayEquals(image,again.image(again.binding))
+        again.close()
+        SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.OPEN_READONLY).use { db ->
+            db.rawQuery("SELECT data FROM parts",null).use {
+                check(it.count == 1 && it.moveToFirst())
+                assertArrayEquals(original.readBytes(),it.getBlob(0))
+            }
+            db.rawQuery("SELECT count(*) FROM bead_changes",null).use {
+                check(it.moveToFirst() && it.getInt(0) == writes)
+            }
+        }
+    }
+
+    @Test fun rejectsDamagedLogAndStaleHead() = fixture {
+        bootstrap()
+        val owner = open()
+        val session = owner.binding
+        val stale = owner.prepareImport(session) { input() }
+        repeat(3) { check(owner.adjust(session,1,date,1)) }
+        check(runCatching { owner.confirm(session,stale) }.isFailure)
+        val expected = owner.image(session)
+        owner.close()
+        check(runCatching { sql("DELETE FROM bead_changes") }.isFailure)
+        check(runCatching { sql("UPDATE bead_changes SET was=1") }.isFailure)
+        check(runCatching { sql("INSERT INTO bead_changes SELECT * FROM bead_changes") }.isFailure)
+        val pristine = file.readBytes()
+        for (statement in listOf(
+            "DELETE FROM bead_changes WHERE revision=22",
+            "DELETE FROM bead_changes WHERE revision=23",
+            "UPDATE bead_changes SET revision=99 WHERE revision=23",
+            "UPDATE bead_changes SET uuid='foreign' WHERE revision=21",
+            "UPDATE bead_changes SET epoch=3 WHERE revision=21",
+            "UPDATE bead_changes SET prior='stale' WHERE revision=22",
+            "UPDATE bead_changes SET was=0 WHERE revision=21",
+            "UPDATE bead_changes SET habit=7 WHERE revision=23",
+            "UPDATE bead_changes SET day='2025-02-29' WHERE revision=21",
+            "UPDATE bead_changes SET changedAt=changedAt+1 WHERE revision=22",
+            "UPDATE bead_changes SET afterCount=9 WHERE revision=22",
+            "UPDATE bead_changes SET stamp='other' WHERE revision=23",
+            "UPDATE head SET stamp=(SELECT stamp FROM generations)"
+        )) {
+            // Bypass SQL protections only in a closed throwaway fixture.
+            sql("DROP TRIGGER protect_bead_changes_UPDATE")
+            sql("DROP TRIGGER protect_bead_changes_DELETE")
+            sql(statement)
+            val result = runCatching { open() }
+            result.getOrNull()?.close()
+            check(result.isFailure) { statement }
+            file.writeBytes(pristine)
+        }
+        val restored = open()
+        assertArrayEquals(expected,restored.image(restored.binding))
+        restored.close()
+    }
+
+    @Test fun ambiguousCommitRetiresWithoutReplay() = fixture {
+        bootstrap()
+        val owner = open()
+        val session = owner.binding
+        sql("CREATE TRIGGER abort_bead AFTER UPDATE ON head BEGIN SELECT RAISE(ABORT,'stop'); END")
+        check(runCatching { owner.adjust(session,1,date,1) }.isFailure)
+        check(!session.active)
+        sql("DROP TRIGGER abort_bead")
+        val reopened = open()
+        assertArrayEquals(original.readBytes(),reopened.image(reopened.binding))
+        check(runCatching { reopened.adjust(session,1,date,1) }.isFailure)
+        check(reopened.adjust(reopened.binding,1,date,1))
+        val saved = reopened.image(reopened.binding)
+        reopened.close()
+        val again = open()
+        assertArrayEquals(saved,again.image(again.binding))
+        again.close()
+    }
+
+    @Test fun headCompareRejectsReplayedAndCancelledAppend() = fixture {
+        bootstrap()
+        val lease = WorkingLease.acquire(isolated,name)
+        try {
+            val ledger = ActivationLedger(isolated,lease)
+            val old = ledger.selected(false).current
+            val next = checkNotNull(old.adjust(1,date,1))
+            var checks = 0
+            check(runCatching {
+                ledger.commit(old,next,false) {
+                    if (++checks == 2) throw CancellationException("cancel before commit")
+                }
+            }.isFailure)
+            check(checks == 2)
+            assertArrayEquals(original.readBytes(),ledger.selected(false).current.bytes)
+            ledger.commit(old,next,false) {}
+            check(runCatching { ledger.commit(old,next,false) {} }.isFailure)
+            check(runCatching { ledger.commit(next,next,false) {} }.isFailure)
+            assertArrayEquals(next.bytes,ledger.selected(false).current.bytes)
+        } finally { lease.release() }
     }
 
     @Test fun processProbe() = runBlocking {
@@ -228,7 +379,7 @@ class ActivationTest {
         val active = owner.image(owner.binding)
         if (epoch == 2L) {
             val copy = SafetyCodec.decode(active,false)
-            check(copy.entries.single().count == if (phase in listOf("edit_done","undo_tx")) 4 else 3)
+            check(copy.entries.single().count == if (phase in listOf("edit_done","edit_verified","undo_tx")) 4 else 3)
             check(copy.habits.map { it.weeklyGoal } == listOf(1,2))
         } else assertArrayEquals(original.readBytes(), active)
         check(prefs.all == mapOf("premium_unlocked" to false, "weekly_goal_1" to 7))
@@ -240,8 +391,14 @@ class ActivationTest {
                 assertArrayEquals(original.readBytes(),it.getBlob(1))
                 if (epoch == 3L) {
                     check(it.moveToNext())
-                    check(SafetyCodec.decode(it.getBlob(1),false).entries.single().count == 4)
+                    check(SafetyCodec.decode(it.getBlob(1),false).entries.single().count == 3)
                 }
+            }
+            val edited = phase in listOf("edit_done","edit_verified","undo_tx","undo_done")
+            db.rawQuery("SELECT epoch,revision,was,afterCount,habit,day FROM bead_changes", null).use {
+                check(it.count == if (edited) 1 else 0)
+                if (edited) check(it.moveToFirst() && it.getLong(0)==2L && it.getLong(1)==2L &&
+                    it.getInt(2)==3 && it.getInt(3)==4 && it.getInt(4)==1 && it.getString(5)==date)
             }
         }
         inst.sendStatus(2,android.os.Bundle().apply {

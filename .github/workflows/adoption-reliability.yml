@@ -35,13 +35,14 @@ jobs:
           git diff --exit-code -- app/schemas/com.habitbeads.app.data.HabitBeadsDatabase/1.json
           cmp "$schema" app/schemas/com.habitbeads.app.data.ProposedV2Database/2.json
           gradle :app:assembleDebugAndroidTest --no-daemon
-          if unzip -p app/build/outputs/apk/debug/app-debug.apk 'classes*.dex' | strings | grep -E 'AdoptionBarrierKt|adoptionBarrier|test-full'; then exit 1; fi
+          if unzip -p app/build/outputs/apk/debug/app-debug.apk 'classes*.dex' | strings | grep -E 'ActivationBarrierKt|AdoptionBarrierKt|adoptionBarrier|test-full'; then exit 1; fi
       - name: Build temporary probe
         run: |
           export GITHUB_RUN_NUMBER=59
           dest="$RUNNER_TEMP/adoption-probe"
           mkdir "$dest"
           git archive HEAD | tar -x -C "$dest"
+          python3 scripts/activation_probe.py "$dest" combined
           python3 scripts/adoption_probe.py "$dest"
           (cd "$dest" && gradle :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon)
           cp -r "$dest/app/build/outputs/apk" probe
@@ -74,6 +75,7 @@ jobs:
           export GITHUB_RUN_NUMBER=59
           gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=com.habitbeads.app.PendingTapTest --no-daemon 2>&1 | tee evidence/results.txt
           python3 -u scripts/adoption_reliability.py | tee evidence/kills.txt
+          python3 -u scripts/activation_kill.py combined | tee evidence/edits.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

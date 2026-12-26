@@ -143,7 +143,27 @@ class AdoptionReliabilityTest {
                         out.write(it.getBlob(1))
                     }
                 }
-                assertArrayEquals(expected,out.toByteArray())
+                val base = out.toByteArray()
+                if (large && index == 0) assertArrayEquals(initial,base)
+                if (large && index == 3) assertArrayEquals(images[1],base)
+                // Independent reducer for the benchmark. No production log reader.
+                val copy = SafetyCodec.decode(base,large)
+                val entries = copy.entries.associateBy { it.habitId to it.dateKey }.toMutableMap()
+                var revision = copy.settings.revision
+                sql.rawQuery("""SELECT uuid,revision,habit,day,was,afterCount,changedAt FROM bead_changes
+                    WHERE epoch=? ORDER BY revision""",arrayOf((index+1).toString())).use {
+                    check(it.count == if (large) listOf(1,0,0,7)[index] else 0)
+                    while (it.moveToNext()) {
+                        revision++
+                        check(it.getString(0) == ids[index] && it.getLong(1) == revision)
+                        val key = it.getInt(2) to it.getString(3)
+                        val old = entries.getValue(key)
+                        check(old.count == it.getInt(4))
+                        entries[key] = old.copy(count=it.getInt(5),updatedAt=it.getLong(6))
+                    }
+                }
+                val rebuilt = SafetyCopy(copy.settings.copy(revision=revision),copy.sequence,copy.habits,entries.values.toList())
+                assertArrayEquals(expected,SafetyCodec.encode(rebuilt,large))
             }
         }
     }
@@ -169,7 +189,7 @@ class AdoptionReliabilityTest {
             if (expected == "blocked") {
                 check(runCatching { open() }.isFailure)
                 if (existed) SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.OPEN_READONLY).use { sql ->
-                    for (table in listOf("head","generations","parts")) {
+                    for (table in listOf("head","generations","parts","bead_changes")) {
                         sql.rawQuery("SELECT count(*) FROM $table",null).use { check(it.moveToFirst() && it.getLong(0)==0L) }
                     }
                 }

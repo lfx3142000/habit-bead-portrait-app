@@ -1,5 +1,6 @@
 """Host driver only for the disposable CI emulator after connected tests."""
 import re
+import sys
 import subprocess
 import time
 import uuid
@@ -14,11 +15,12 @@ def call(*args):
 
 
 assert call("emu","avd","name").splitlines()[0].strip() == "portraitSmoke"
-assert not call("shell","pm","list","packages",pkg)
-for apk in ("debug/app-debug.apk","androidTest/debug/app-debug-androidTest.apk"):
-    assert "Success" in call("install","probe/"+apk)
+if sys.argv[1:] != ["combined"]:
+    assert not call("shell","pm","list","packages",pkg)
+    for apk in ("debug/app-debug.apk","androidTest/debug/app-debug-androidTest.apk"):
+        assert "Success" in call("install","probe/"+apk)
 
-for phase in ("stage","switch_tx","switch_done","edit_tx","edit_done","undo_tx","undo_done"):
+for phase in ("stage","switch_tx","switch_done","edit_row","edit_tx","edit_done","edit_verified","undo_tx","undo_done"):
     sandbox = str(uuid.uuid4())
     command = ["shell","am","instrument","-w","-r","-e","class",test,
                "-e","activationSandbox",sandbox,"-e","phase",phase,"-e","mode"]
@@ -47,4 +49,4 @@ for phase in ("stage","switch_tx","switch_done","edit_tx","edit_done","undo_tx",
         assert fresh not in seen
         seen.add(fresh)
         print("PASS",phase,"epoch",epoch,"restart PID",fresh)
-print("PASS 7 terminations and 14 independent reopens")
+print("PASS 9 terminations and 18 independent reopens")

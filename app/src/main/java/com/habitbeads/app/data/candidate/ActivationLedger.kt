@@ -10,46 +10,7 @@ import com.habitbeads.app.backup.SafetyCodec
 import com.habitbeads.app.loadPremiumUnlocked
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.security.MessageDigest
 import java.util.UUID
-
-// Each identity owns a complete image. Only the tip can change. Advancing head
-// seals the former tip and binds its exact revision and digest to the new row.
-internal class Generation private constructor(
-    val id: WorkingIdentity, val bytes: ByteArray, val revision: Long, private val digest: String
-) {
-    constructor(id: WorkingIdentity, bytes: ByteArray, paid: Boolean) :
-        this(id, bytes, SafetyCodec.decode(bytes, paid).settings.revision, hash(bytes))
-
-    val key = "${id.epoch}|${id.generation}|$revision|$digest"
-
-    // Scoped to one leased ledger. Only memoize the deterministic HBSF validation
-    // result. Always reread and hash every byte, never trust a stored stamp.
-    class Verifier {
-        private class Proof(val id: WorkingIdentity, val digest: String, val paid: Boolean, val revision: Long)
-        private val proofs = mutableMapOf<Long, Proof>()
-
-        fun read(id: WorkingIdentity, bytes: ByteArray, paid: Boolean): Generation {
-            check(id.epoch in 1L..32L)
-            val digest = hash(bytes)
-            val previous = proofs[id.epoch]
-            val revision = if (previous != null && previous.id == id &&
-                previous.digest == digest && previous.paid == paid) {
-                previous.revision
-            } else {
-                SafetyCodec.decode(bytes, paid).settings.revision.also {
-                    proofs[id.epoch] = Proof(id, digest, paid, it)
-                }
-            }
-            return Generation(id, bytes, revision, digest)
-        }
-    }
-
-    companion object {
-        private fun hash(bytes: ByteArray) =
-            java.math.BigInteger(1, MessageDigest.getInstance("SHA-256").digest(bytes)).toString(16)
-    }
-}
 
 internal class Selection(val current: Generation, val rollback: Generation?)
 
@@ -95,17 +56,23 @@ internal class ActivationLedger(private val context: Context, private val lease:
                     prior TEXT NOT NULL, stamp TEXT NOT NULL)""")
                 db.execSQL("""CREATE TABLE parts(epoch INTEGER NOT NULL, n INTEGER NOT NULL,
                     data BLOB NOT NULL, PRIMARY KEY(epoch,n))""")
-                for (table in listOf("generations","parts")) {
+                db.execSQL("""CREATE TABLE bead_changes(epoch INTEGER NOT NULL, uuid TEXT NOT NULL,
+                    revision INTEGER NOT NULL, prior TEXT NOT NULL, habit INTEGER NOT NULL,
+                    day TEXT NOT NULL, was INTEGER NOT NULL, afterCount INTEGER NOT NULL,
+                    changedAt INTEGER NOT NULL, stamp TEXT NOT NULL, PRIMARY KEY(epoch,revision))""")
+                db.execSQL("""CREATE TRIGGER live_changes BEFORE INSERT ON bead_changes
+                    WHEN NOT EXISTS(SELECT 1 FROM head WHERE epoch=NEW.epoch AND stamp=NEW.prior)
+                    BEGIN SELECT RAISE(ABORT,'stale'); END""")
+                for (table in listOf("generations","parts","bead_changes")) {
                     for (op in listOf("UPDATE","DELETE")) {
                         db.execSQL("""CREATE TRIGGER protect_${table}_$op BEFORE $op ON $table
-                            WHEN OLD.epoch != (SELECT epoch FROM head)
                             BEGIN SELECT RAISE(ABORT,'protected'); END""")
                     }
                 }
-                db.version = 1
+                db.version = 2
                 sync(folder)
             }
-            check(db.version == 1)
+            check(db.version == 2)
             db.rawQuery("PRAGMA integrity_check", null).use {
                 check(it.moveToFirst() && it.count == 1 && it.getString(0) == "ok")
             }
@@ -125,6 +92,7 @@ internal class ActivationLedger(private val context: Context, private val lease:
         var tip: Generation? = null
         var rollback: Generation? = null
         var total = 0
+        var changes = 0
         db.rawQuery("SELECT epoch,uuid,prior,stamp FROM generations ORDER BY epoch", null).use { rows ->
             check(rows.count.toLong() == epoch)
             while (rows.moveToNext()) {
@@ -142,10 +110,12 @@ internal class ActivationLedger(private val context: Context, private val lease:
                     }
                 }
                 rollback = tip
-                tip = verifier.read(id, out.toByteArray(), paid).also { check(it.key == rows.getString(3)) }
+                tip = verifier.read(db,id,out.toByteArray(),paid,rows.getString(3),id.epoch == epoch)
+                changes += checkNotNull(tip).changeCount
             }
         }
         db.rawQuery("SELECT count(*) FROM parts", null).use { check(it.moveToFirst() && it.getLong(0) == total.toLong()) }
+        db.rawQuery("SELECT count(*) FROM bead_changes", null).use { check(it.moveToFirst() && it.getLong(0) == changes.toLong()) }
         return Selection(checkNotNull(tip).also { check(it.key == stamp) }, rollback)
     }
 
@@ -156,7 +126,7 @@ internal class ActivationLedger(private val context: Context, private val lease:
 
     fun commit(expected: Generation?, next: Generation, paid: Boolean, checkActive: () -> Unit) {
         guard(paid)
-        check(root.usableSpace >= 32L * 1024 * 1024 + 4L * next.bytes.size)
+        check(root.usableSpace >= 32L * 1024 * 1024 + 4L * next.baseSize)
         check(next.id.epoch in 1L..32L)
         checkActive()
         open(expected == null).use { db ->
@@ -166,17 +136,16 @@ internal class ActivationLedger(private val context: Context, private val lease:
                 else check(read(db, paid).current.key == expected.key)
                 val epoch = next.id.epoch
                 if (expected != null && next.id == expected.id) {
-                    check(next.revision == expected.revision + 1)
-                    db.execSQL("DELETE FROM parts WHERE epoch=?", arrayOf<Any>(epoch))
-                    db.execSQL("UPDATE generations SET stamp=? WHERE epoch=?", arrayOf<Any>(next.key, epoch))
+                    next.append(db,expected,paid)
                 } else {
-                    check(epoch == (expected?.id?.epoch ?: 0L) + 1)
+                    check(epoch == (expected?.id?.epoch ?: 0L) + 1 && next.changeCount == 0)
                     db.execSQL("INSERT INTO generations VALUES(?,?,?,?)",
                         arrayOf<Any>(epoch, next.id.generation.toString(), expected?.key ?: "initial", next.key))
-                }
-                for (offset in next.bytes.indices step 65536) {
-                    val part = next.bytes.copyOfRange(offset, minOf(offset + 65536, next.bytes.size))
-                    db.execSQL("INSERT INTO parts VALUES(?,?,?)", arrayOf<Any>(epoch, offset / 65536, part))
+                    val image = next.bytes
+                    for (offset in image.indices step 65536) {
+                        val part = image.copyOfRange(offset, minOf(offset + 65536, image.size))
+                        db.execSQL("INSERT INTO parts VALUES(?,?,?)", arrayOf<Any>(epoch, offset / 65536, part))
+                    }
                 }
                 if (expected == null) db.execSQL("INSERT INTO head VALUES(1,?,?)", arrayOf<Any>(epoch,next.key))
                 else db.execSQL("UPDATE head SET epoch=?,stamp=? WHERE singleton=1 AND stamp=?",

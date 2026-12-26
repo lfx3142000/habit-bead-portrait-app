@@ -3,7 +3,7 @@ from pathlib import Path
 import os
 import sys
 
-root = Path(os.environ["RUNNER_TEMP"]) / "activation-probe"
+root = Path(os.environ["RUNNER_TEMP"]) / ("adoption-probe" if sys.argv[2:] == ["combined"] else "activation-probe")
 assert root == Path(sys.argv[1]) and root.resolve() != Path.cwd()
 base = root / "app/src/main/java/com/habitbeads/app/data/candidate"
 (base / "ActivationBarrier.kt").write_text("""
@@ -36,6 +36,10 @@ patch("RecoveryOwner.kt", [
     ('return Confirmation(target.id)', 'barrier(context,"stage")\n        return Confirmation(target.id)')
 ])
 patch("ActivationLedger.kt", [
+    ('next.append(db,expected,paid)', '''next.append(db,expected,paid)
+                    barrier(context,"edit_row")'''),
+    ('check(selected(paid).current.key == next.key)', '''check(selected(paid).current.key == next.key)
+        if (expected?.id == next.id) barrier(context,"edit_verified")'''),
     ('db.setTransactionSuccessful()', '''val action = when {
                     next.id.epoch == 3L -> "undo"
                     expected?.id == next.id -> "edit"

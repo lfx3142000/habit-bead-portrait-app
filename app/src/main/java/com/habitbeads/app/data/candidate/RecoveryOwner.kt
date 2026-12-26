@@ -129,14 +129,18 @@ internal class RecoveryOwner private constructor(
         persist(before.current, proposal.target, paid)
     }
 
-    // The only managed edit exposed in this checkpoint. Scratch mutations are
-    // invisible until their complete image and updated revision commit together.
-    suspend fun adjust(expected: WorkingSession, id: Int, date: String, delta: Int) = serialized(expected) { paid ->
-        pending = null
-        val before = selected(paid).current
-        val changed = CandidateRepository.adjustedClone(context, lease, before.bytes, paid, id, date, delta)
-        if (changed != null) persist(before, Generation(before.id, changed, paid), paid)
-        changed != null
+    // Bind access at submission. The serialized command derives its expected
+    // revision from the last acknowledged head, including earlier queued taps.
+    suspend fun adjust(expected: WorkingSession, id: Int, date: String, delta: Int): Boolean {
+        val access = loadPremiumUnlocked(context)
+        return serialized(expected) { paid ->
+            pending = null
+            check(access == paid)
+            val before = selected(paid).current
+            val changed = before.adjust(id,date,delta)
+            if (changed != null) persist(before,changed,paid)
+            changed != null
+        }
     }
 
     private suspend fun persist(before: Generation, after: Generation, paid: Boolean) {
