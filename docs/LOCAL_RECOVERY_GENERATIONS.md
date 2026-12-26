@@ -1,3 +1,27 @@
+# Working tracker ownership · milestone 8 candidate
+
+[Implementation d1b001c](https://github.com/lfx3142000/habit-bead-portrait-app/commit/d1b001ce3f86d367acdf3168b21b82ad99547f2f) on backup-review-m8. [Run 51907583695](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51907583695) passed assembly, JVM tests, lint, schema comparison and 57 connected API 33 cases with zero failures or skips. [Selected log](working-owner.log) and [temporary evidence 17897065505](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51907583695/artifacts/17897065505). The connected suite excludes the separate PendingTapTest driver. Probe methods are idle without their host arguments. The owner probe ran separately through MainActivity.
+
+## Implemented boundary
+
+CandidateRepository acquires WorkingLease before Room open, import or seeding and holds it through Room close. A process-local registry rejects same-root contenders before a second lock descriptor opens. This matters because closing a second descriptor can release POSIX process locks. FileChannel.tryLock provides the cross-process advisory lock. The repository checks validity and file identity on transactions and checkpoint capture. Open failures release the lease. A competing owner cannot silently fall back to another tracker. Direct access outside this cooperative owner is outside the lock's protection.
+
+The private no-backup identity record uses AtomicFile, a format version, database name, random working generation ID, initial activation epoch 1 and an integrity digest. It contains no habits or entitlement. Its epoch is independent of the recovery catalog and Room revision. No switch or increment is implemented. Reopening the same tracker keeps that identity but creates a new in-memory session. The lock file is retained. Its presence alone does not indicate a running owner.
+
+The process owner never retargets its repository. Tracker snapshots carry a session. UI writes carry the originating session into the queue and check it when dequeued. Handle-local work remains tied to the original deferred. Closing invalidates the session, clears the published tracker and blocks late publication. Drafts and read-only comparisons reject a different or retired session even for identical habit IDs and revision. Compose state is scoped to the working identity. Export retains the interruption marker for the same generation. No new widget action or receiver is registered.
+
+## Evidence
+
+- Eight concurrent opens produced one winner. The tests reject old queued operations after a blocked callback, old and foreign session commands, stale drafts and reviews, and damaged identity metadata. A valid reopened handle logged normally.
+- The isolated launcher run created a goal and two dated beads, sealed the snapshot and compared the full HBSF bytes and legacy preference XML. Owner PID 5459 refused a second open locally, then a second process PID 5598 received OwnerBusy against the same file. The host verified both PIDs disappeared after force-stop. It installed the ordinary build over the temporary build with adb install -r, without clearing data. MainActivity PID 5747 reacquired the lease with unchanged working identity and a fresh session, validated the snapshot, goal, preferences and prior checkpoint, then logged bead three and rechecked the checkpoint and preferences.
+- The non-exported contender service exists only in the runner's temporary source archive. The normal build checks its DEX for the service symbol. The test used synthetic records only. This was a same-version regression, not the signed build 58 upgrade gate.
+
+## Remaining work
+
+The initial identity file is a bootstrap mechanism for one workspace. Before multi-workspace use, define a single durable activation authority and fail closed on missing or contradictory identity, catalog and working-file evidence. Never infer switch authorization from successful lock acquisition. Quiesce all accepted writes and detached IO, clear stale UI and picker callbacks, bind selections to the source and target identities and make generation and epoch changes atomic. Test actual activation and undo including stale events, process death, low space, preservation of edited generations and lost identity metadata. No live switching, restore, physical QA, signed build 58 update or main integration here.
+
+[Milestone 9 widget plan](https://github.com/lfx3142000/habit-bead-portrait-app/commit/8f5212b7d2468b62f6d396374a6163b6fd3b0b4b) follows recovery within the existing ten milestones. The dormant widget code must not be enabled without verified durable bindings, entitlement and privacy checks.
+
 # Candidate catalog interruption gate · no switch enabled
 
 [Source bf60d22](https://github.com/lfx3142000/habit-bead-portrait-app/commit/bf60d22b919c0f8612b0674cedbf3108000c3479) and [run 51905519491](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51905519491). Debug assembly, JVM tests, lint, schema comparison and 53 connected API 33 tests passed. [Persistent phase/PID log](catalog-kills.log) and [temporary results 17895448697](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51905519491/artifacts/17895448697). The ordinary suite excludes PendingTapTest and host-driven probe methods are idle without arguments. Earlier run 51904748530 passed that suite but failed before the first barrier because the synthetic root had not been initialized.
