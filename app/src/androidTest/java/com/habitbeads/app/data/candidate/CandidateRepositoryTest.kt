@@ -299,9 +299,16 @@ class CandidateRepositoryTest {
             val bytes = BackupCodec.encode(snapshot)
             assertTrue(bytes.size <= BackupCodec.MAX_BYTES)
             assertEquals(snapshot, BackupCodec.decode(bytes.inputStream()))
+            val preview = reviewSelected({ bytes.inputStream() }) { reviewState() }
+            assertEquals(preview.incoming, preview.current)
+            assertEquals(900000L, preview.current.beads)
+            assertFalse(preview.replacementAllowed)
             adjust(71,date,1)
             val revision = state().settings.revision
             assertTrue(runCatching { exportState() }.exceptionOrNull() is IllegalArgumentException)
+            assertTrue(runCatching {
+                reviewSelected({ bytes.inputStream() }) { reviewState() }
+            }.isFailure)
             assertEquals(revision,state().settings.revision)
         }
     }
@@ -332,5 +339,71 @@ class CandidateRepositoryTest {
         restored.choose { calls++ }
         assertEquals(1, calls)
         assertEquals(com.habitbeads.app.ExportStep.Failed, restored.step)
+    }
+
+    private fun sampleReview() = BackupV1("2026-01-01T00:00:00Z",
+        (1..6).map { BackupHabit(it, "Same", "", "#FF123456", 1, 4) },
+        listOf(BackupEntry(1,date,9),BackupEntry(2,"2022-01-01",2)),
+        BackupPreferences("Ocean",true))
+
+    @Test fun reviewFree() = fixture { reviewFixture(false) }
+    @Test fun reviewPremium() = fixture { reviewFixture(true) }
+
+    private suspend fun reviewFixture(paid: Boolean) {
+        prefs.edit().putBoolean("premium_unlocked", paid).commit()
+        helper.createDatabase(file, 1).use {
+            it.execSQL("INSERT INTO habits VALUES(71,'Old','',-1,1,0,1,1,1)")
+            it.execSQL("INSERT INTO habit_entries VALUES(71,'2024-02-29',8,1)")
+        }
+        session {
+            val owner = TrackerOwner(isolated) { this }
+            val original = state()
+            val flags = prefs.all.toMap()
+            val bytes = BackupCodec.encode(sampleReview())
+            var opened = 0
+            val review = owner.reviewBackup { opened++; bytes.inputStream() }
+            assertEquals(1,opened)
+            assertEquals(ReviewTotals(6,2,11L,6,"2022-01-01",date,
+                BackupPreferences("Ocean",true),true,true), review.incoming)
+            assertEquals(0,review.current.habits)
+            assertEquals(1L,review.archived)
+            assertEquals(1L,review.excludedEntries)
+            assertEquals(original.settings.revision,review.revision)
+            assertFalse(review.replacementAllowed)
+            val empty = BackupCodec.encode(original.toBackup())
+            assertTrue(owner.reviewBackup { empty.inputStream() }.warning.contains("no habits"))
+            assertEquals(original,state())
+            assertEquals(flags,prefs.all)
+        }
+    }
+
+    @Test fun badReviewsLeaveTrackerUntouched() = fixture {
+        session {
+            val original = state()
+            val flags = prefs.all.toMap()
+            val json = BackupCodec.encode(sampleReview()).toString(Charsets.UTF_8)
+            val invalid = listOf(
+                json.replace("\"version\":1","\"version\":2"),
+                json.replace("\"version\":1","\"version\":1,\"version\":1"),
+                json.replace("\"ref\":2","\"ref\":1"),
+                json.replace("\"habitRef\":2","\"habitRef\":77"),
+                json.replace("\"habitRef\":2","\"habitRef\":1").replace("2022-01-01", date),
+                json.replace(date,"2023-02-29"),
+                json.replace("\"weeklyGoal\":4","\"weeklyGoal\":8"),
+                json.replace("\"count\":9","\"count\":10"),
+                json.replace("#FF123456","#XYZ"),
+                json.replace("\"theme\":","\"premium_unlocked\":true,\"theme\":")
+            ).map { it.toByteArray() } + listOf(byteArrayOf(0xc3.toByte(),0x28),
+                json.toByteArray() + ByteArray(BackupCodec.MAX_BYTES) { 32 })
+            for (bytes in invalid) {
+                var captured = false
+                assertTrue(runCatching {
+                    reviewSelected({ bytes.inputStream() }) { captured = true; reviewState() }
+                }.isFailure)
+                assertFalse(captured)
+            }
+            assertEquals(original,state())
+            assertEquals(flags,prefs.all)
+        }
     }
 }

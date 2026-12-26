@@ -23,6 +23,12 @@ import kotlinx.coroutines.sync.withLock
 
 @Dao
 interface CandidateDao {
+    @Query("SELECT COUNT(*) FROM habits WHERE isArchived != 0")
+    suspend fun archivedCount(): Long
+
+    @Query("SELECT COUNT(*) FROM habit_entries")
+    suspend fun historyCount(): Long
+
     @Query("SELECT * FROM habits WHERE isArchived=0 ORDER BY displayOrder,id")
     suspend fun active(): List<CandidateHabit>
 
@@ -110,12 +116,19 @@ internal class CandidateRepository private constructor(
             true
         }
 
-    suspend fun exportState() = transaction { settings ->
+    suspend fun exportState() = transaction { boundedState(it) }
+
+    suspend fun reviewState() = transaction { settings ->
+        val active = boundedState(settings)
+        ReviewState(active, habits.archivedCount(), habits.historyCount() - active.entries.size)
+    }
+
+    private suspend fun boundedState(settings: TrackerSettings): CandidateState {
         val rows = habits.exportRows(BackupCodec.MAX_HABITS + 1)
         require(rows.size <= BackupCodec.MAX_HABITS)
         val history = habits.exportHistory(BackupCodec.MAX_ENTRIES + 1)
         require(history.size <= BackupCodec.MAX_ENTRIES)
-        CandidateState(rows, history, settings)
+        return CandidateState(rows, history, settings)
     }
 
     suspend fun state() = transaction { CandidateState(habits.active(), habits.history(), it) }
@@ -245,3 +258,5 @@ internal class CandidateRepository private constructor(
         settings
     }
 }
+
+internal class ReviewState(val active: CandidateState, val archived: Long, val excludedEntries: Long)

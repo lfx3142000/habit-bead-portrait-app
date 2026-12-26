@@ -63,6 +63,16 @@ internal class TrackerOwner(
         return withContext(Dispatchers.Default) { BackupCodec.encode(data.toBackup()) }
     }
 
+    // Only an already-open tracker can be reviewed. No picker or persisted URI.
+    suspend fun reviewBackup(openSelected: () -> java.io.InputStream) =
+        com.habitbeads.app.backup.reviewSelected(openSelected) {
+            withContext(Dispatchers.Main.immediate) {
+                queue.withLock {
+                    withContext(Dispatchers.IO) { repository.await().reviewState() }
+                }
+            }
+        }
+
     init { submit {} }
 
     fun dismissError() { problem.value = null }
