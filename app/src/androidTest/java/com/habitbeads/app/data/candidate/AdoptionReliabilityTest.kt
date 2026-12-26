@@ -105,7 +105,7 @@ class AdoptionReliabilityTest {
         evidence("old").writeBytes(image)
         check(owner.sealCurrent(first,20) == Checkpoint(2,20))
         if (phase != "daily") check(image.size > 65536)
-        if (!phase.startsWith("segment") && phase !in listOf("full_switch","full_edit","full_segment")) arm(phase)
+        if (!phase.startsWith("segment") && phase !in listOf("full_switch","full_edit","full_metadata","full_segment")) arm(phase)
         timed("adopt") { owner.adopt(session,image,large) }
         check(!session.active && owner.view.value == null)
     }
@@ -241,7 +241,7 @@ class AdoptionReliabilityTest {
             setup()
             val owner = open()
             val first = owner.binding
-            val small = portable(1)
+            val small = portable(if (phase == "full_metadata") rows else 1)
             owner.confirm(first,owner.prepareImport(first) { small.inputStream() })
             val session = owner.binding
             val old = owner.image(session)
@@ -252,6 +252,7 @@ class AdoptionReliabilityTest {
             arm(phase)
             val result = runCatching {
                 if (token != null) owner.confirm(session,token)
+                else if (phase == "full_metadata") check(owner.edit(session,1,TrackerEdit.Goal(1,6)))
                 else check(owner.adjust(session,1,date,1))
             }
             check(result.isFailure && !session.active)
@@ -620,7 +621,7 @@ class AdoptionReliabilityTest {
             "measure" -> scale()
             "inspect" -> when (phase) {
                 "scale","daily" -> scaleInspect()
-                "full_switch","full_edit" -> verifyCapacity()
+                "full_switch","full_edit","full_metadata" -> verifyCapacity()
                 else -> inspect()
             }
             else -> error("invalid host argument")

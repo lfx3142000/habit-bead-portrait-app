@@ -137,6 +137,24 @@ internal class RecoveryOwner private constructor(
         persist(before.current, proposal.target, paid)
     }
 
+    // Keep normal and destructive editor commands out of the launcher until
+    // all callers carry this same immutable review identity and revision.
+    suspend fun edit(expected: WorkingSession, revision: Long, command: TrackerEdit): Boolean {
+        val access = loadPremiumUnlocked(context)
+        return serialized(expected) { paid ->
+            pending = null
+            check(access == paid)
+            val before = selected(paid).current
+            check(before.revision == revision) { "Refresh the tracker before editing" }
+            val changed = CandidateRepository.editedClone(context,lease,before.bytes,paid,command)
+                ?: return@serialized false
+            val next = before.edited(changed,paid)
+            reconstruct(context,changed,paid).close()
+            persist(before,next,paid)
+            true
+        }
+    }
+
     // Bind access at submission. The serialized command derives its expected
     // revision from the last acknowledged head, including earlier queued taps.
     suspend fun adjust(expected: WorkingSession, id: Int, date: String, delta: Int): Boolean {

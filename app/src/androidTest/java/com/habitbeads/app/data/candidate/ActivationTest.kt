@@ -1,6 +1,7 @@
 package com.habitbeads.app.data.candidate
 
 import android.content.ContextWrapper
+import androidx.compose.ui.graphics.toArgb
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.withTransaction
 import androidx.test.platform.app.InstrumentationRegistry
@@ -443,6 +444,80 @@ class ActivationTest {
         }
     }
 
+    @Test fun editorCommandsKeepIdentityHistoryAndUndo() = fixture {
+        bootstrap()
+        val owner = open()
+        val first = owner.binding
+        val originalPrefs = prefs.all
+        var revision = 20L
+        suspend fun apply(command: TrackerEdit) {
+            check(owner.edit(first,revision,command))
+            revision++
+            check(owner.binding === first)
+            check(SafetyCodec.decode(owner.image(first),false).settings.revision == revision)
+        }
+        check(!owner.edit(first,revision,TrackerEdit.Goal(1,5)))
+        check(runCatching { owner.edit(first,revision,TrackerEdit.Rename(1,"Old","",0xff123456.toInt())) }.isFailure)
+        val forest = com.habitbeads.app.habitColorsForTheme(com.habitbeads.app.AppThemeChoice.Forest).first().toArgb()
+        apply(TrackerEdit.Add("Old","new",forest))
+        apply(TrackerEdit.Reorder(listOf(106,1)))
+        apply(TrackerEdit.Rename(106,"Second","updated",forest))
+        apply(TrackerEdit.Goal(106,7))
+        check(owner.adjust(first,106,date,1))
+        revision++
+        check(runCatching { owner.edit(first,revision-1,TrackerEdit.ArchiveConfirmed(106)) }.isFailure)
+        apply(TrackerEdit.Theme(com.habitbeads.app.AppThemeChoice.Ocean))
+        apply(TrackerEdit.Numbers(true))
+        check(owner.adjust(first,106,date,1))
+        revision++
+        val edited = owner.image(first)
+        val copy = SafetyCodec.decode(edited,false)
+        val row = copy.habits.single { it.id == 106 }
+        check(row.name == "Second" && row.subtitle == "updated" && row.weeklyGoal == 7 && row.displayOrder == 0)
+        check(copy.sequence == 106 && copy.entries.single { it.habitId == 106 }.count == 2)
+        check(copy.entries.single { it.habitId == 7 }.count == 8 && copy.entries.any { it.count == 0 })
+        check(copy.settings.theme == "Ocean" && copy.settings.showBeadNumbers)
+        owner.close()
+        val ready = open()
+        val session = ready.binding
+        assertArrayEquals(edited,ready.image(session))
+        check(runCatching { ready.edit(first,revision,TrackerEdit.ResetConfirmed) }.isFailure)
+        ready.confirm(session,ready.prepareImport(session) { input() })
+        val other = ready.binding
+        check(ready.edit(other,1,TrackerEdit.ArchiveConfirmed(1)))
+        val archived = SafetyCodec.decode(ready.image(other),false)
+        check(archived.habits.first().isArchived && archived.entries.isEmpty())
+        check(ready.edit(other,2,TrackerEdit.ResetConfirmed))
+        val reset = ready.image(other)
+        check(SafetyCodec.decode(reset,false).habits.all { it.id > 2 })
+        ready.confirm(other,ready.prepareUndo(other))
+        assertArrayEquals(edited,ready.image(ready.binding))
+        ready.confirm(ready.binding,ready.prepareUndo(ready.binding))
+        assertArrayEquals(reset,ready.image(ready.binding))
+        ready.close()
+        check(originalPrefs == prefs.all)
+        check(runCatching { sql("DELETE FROM editor_parts") }.isFailure)
+        sql("DROP TRIGGER protect_editor_UPDATE")
+        sql("UPDATE editor_parts SET data=zeroblob(length(data)) WHERE epoch=1 AND revision=21")
+        check(runCatching { open() }.isFailure)
+    }
+
+    @Test fun editorLimitAndRollback() = fixture {
+        bootstrap()
+        val owner = open()
+        owner.confirm(owner.binding,owner.prepareImport(owner.binding) { input(5) })
+        val session = owner.binding
+        val before = owner.image(session)
+        check(runCatching { owner.edit(session,1,TrackerEdit.Add("Over","",color)) }.isFailure)
+        assertArrayEquals(before,owner.image(session))
+        sql("CREATE TRIGGER stop_editor AFTER UPDATE ON head BEGIN SELECT RAISE(ABORT,'stop'); END")
+        check(runCatching { owner.edit(session,1,TrackerEdit.Goal(1,6)) }.isFailure && !session.active)
+        sql("DROP TRIGGER stop_editor")
+        val ready = open()
+        assertArrayEquals(before,ready.image(ready.binding))
+        ready.close()
+    }
+
     @Test fun processProbe() = runBlocking {
         if (sandbox == null) return@runBlocking
         val phase = checkNotNull(args.getString("phase"))
@@ -453,6 +528,7 @@ class ActivationTest {
             val token = owner.prepareImport(owner.binding) { input() }
             owner.confirm(owner.binding,token)
             owner.adjust(owner.binding,1,date,1)
+            if (phase.startsWith("metadata_")) check(owner.edit(owner.binding,2,TrackerEdit.Goal(1,6)))
             owner.confirm(owner.binding,owner.prepareUndo(owner.binding))
             error("unreached barrier")
         }
@@ -467,8 +543,10 @@ class ActivationTest {
         val active = owner.image(owner.binding)
         if (epoch == 2L) {
             val copy = SafetyCodec.decode(active,false)
-            check(copy.entries.single().count == if (phase in listOf("edit_done","edit_verified","undo_tx")) 4 else 3)
-            check(copy.habits.map { it.weeklyGoal } == listOf(1,2))
+            check(copy.entries.single().count == if (phase.startsWith("metadata_") || phase in listOf("edit_done","edit_verified","undo_tx")) 4 else 3)
+            val change = phase == "metadata_done" || phase == "metadata_verified"
+            check(copy.habits.map { it.weeklyGoal } == listOf(if (change) 6 else 1,2))
+            if (phase.startsWith("metadata_")) check(copy.settings.revision == if (change) 3L else 2L)
         } else assertArrayEquals(original.readBytes(), active)
         check(prefs.all == mapOf("premium_unlocked" to false, "weekly_goal_1" to 7))
         owner.close()
@@ -482,7 +560,7 @@ class ActivationTest {
                     check(SafetyCodec.decode(it.getBlob(1),false).entries.single().count == 3)
                 }
             }
-            val edited = phase in listOf("edit_done","edit_verified","undo_tx","undo_done")
+            val edited = phase.startsWith("metadata_") || phase in listOf("edit_done","edit_verified","undo_tx","undo_done")
             db.rawQuery("SELECT epoch,revision,was,afterCount,habit,day FROM bead_changes", null).use {
                 check(it.count == if (edited) 1 else 0)
                 if (edited) check(it.moveToFirst() && it.getLong(0)==2L && it.getLong(1)==2L &&

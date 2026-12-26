@@ -37,19 +37,19 @@ patch("RecoveryOwner.kt", [
 ])
 patch("ActivationLedger.kt", [
     ('next.append(db,expected,paid)', '''next.append(db,expected,paid)
-                    barrier(context,"edit_row")'''),
+                    barrier(context,if (next.changeCount == 0L) "metadata_row" else "edit_row")'''),
     ('check(selected(paid).current.key == next.key)', '''check(selected(paid).current.key == next.key)
-        if (expected?.id == next.id) barrier(context,"edit_verified")'''),
+        if (expected?.id == next.id) barrier(context,if (next.changeCount == 0L) "metadata_verified" else "edit_verified")'''),
     ('db.setTransactionSuccessful()', '''val action = when {
                     next.id.epoch == 3L -> "undo"
-                    expected?.id == next.id -> "edit"
+                    expected?.id == next.id -> if (next.changeCount == 0L) "metadata" else "edit"
                     else -> "switch"
                 }
                 barrier(context, action + "_tx")
                 db.setTransactionSuccessful()'''),
     ('sync(folder)\n        check(selected', '''val action = when {
             next.id.epoch == 3L -> "undo"
-            expected?.id == next.id -> "edit"
+            expected?.id == next.id -> if (next.changeCount == 0L) "metadata" else "edit"
             else -> "switch"
         }
         barrier(context, action + "_done")

@@ -74,6 +74,28 @@ internal class CandidateRepository private constructor(
     private val entries = db.entries()
 
     companion object {
+        suspend fun editedClone(context: Context, lease: WorkingLease, image: ByteArray,
+                                paid: Boolean, command: TrackerEdit): ByteArray? {
+            val clone = com.habitbeads.app.backup.reconstruct(context,image,paid)
+            try {
+                val repo = CandidateRepository(clone,context,lease)
+                val changed = when (command) {
+                    is TrackerEdit.Add -> {
+                        repo.add(command.name,command.subtitle,command.color)
+                        true
+                    }
+                    is TrackerEdit.Rename -> repo.edit(command.id,command.name,command.subtitle,command.color)
+                    is TrackerEdit.Goal -> repo.setGoal(command.id,command.days)
+                    is TrackerEdit.Reorder -> repo.reorder(command.snapshot())
+                    is TrackerEdit.Theme -> repo.theme(command.choice)
+                    is TrackerEdit.Numbers -> repo.numbers(command.visible)
+                    is TrackerEdit.ArchiveConfirmed -> repo.archive(command.id)
+                    TrackerEdit.ResetConfirmed -> repo.resetToDefaults()
+                }
+                return if (changed) repo.safetyBytes() else null
+            } finally { clone.close() }
+        }
+
         // A private scratch handle borrows the lock and cannot outlive this call.
         suspend fun adjustedClone(context: Context, lease: WorkingLease, image: ByteArray,
                                   paid: Boolean, id: Int, date: String, delta: Int): ByteArray? {

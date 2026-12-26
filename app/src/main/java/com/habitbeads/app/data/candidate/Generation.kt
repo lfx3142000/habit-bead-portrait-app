@@ -34,6 +34,9 @@ private fun stamp(id: WorkingIdentity, revision: Long, digest: String) =
 private fun sealStamp(id: WorkingIdentity, revision: Long, prior: String, image: ByteArray) =
     stamp(id,revision,hash("segment-v1|$prior|${hash(image)}".toByteArray()))
 
+private fun editStamp(id: WorkingIdentity, revision: Long, prior: String, digest: String) =
+    stamp(id,revision,hash("editor-v1|$prior|$digest".toByteArray()))
+
 private class Cell(val habit: Int, val date: String)
 private class Change(val revision: Long, val prior: String, val cell: Cell,
                      val was: Int, val after: Int, val time: Long) {
@@ -52,6 +55,36 @@ private fun Cursor.number(index: Int): Long {
 private fun Cursor.text(index: Int): String {
     check(getType(index) == Cursor.FIELD_TYPE_STRING)
     return getString(index)
+}
+
+// All reads run inside one SQLite transaction. Size before allocating and copy
+// once per part instead of doubling a buffer, then copying the entire result.
+internal fun SQLiteDatabase.readParts(epoch: Long, revision: Long? = null, edit: Boolean = false,
+                                     inspect: (Cursor) -> Unit = {}): ByteArray {
+    val table = if (revision == null) "parts" else if (edit) "editor_parts" else "segment_parts"
+    val where = if (revision == null) "epoch=?" else "epoch=? AND revision=?"
+    val args = if (revision == null) arrayOf(epoch.toString()) else arrayOf(epoch.toString(),revision.toString())
+    val size = rawQuery("SELECT sum(length(data)) FROM $table WHERE $where",args).use { c ->
+        check(c.moveToFirst())
+        c.number(0).also { check(it in 1L..BackupCodec.MAX_BYTES.toLong()) }.toInt()
+    }
+    val image = ByteArray(size)
+    var at = 0
+    val extra = if (revision == null) "" else ",revision,prior,stamp"
+    rawQuery("SELECT n,data,epoch$extra FROM $table WHERE $where ORDER BY n",args).use { c ->
+        check(c.count == (size+65535)/65536)
+        while (c.moveToNext()) {
+            check(c.number(0) == c.position.toLong() && c.number(2) == epoch)
+            check(c.getType(1) == Cursor.FIELD_TYPE_BLOB)
+            inspect(c)
+            val bytes = c.getBlob(1)
+            check(bytes.size == minOf(65536,size-at))
+            bytes.copyInto(image,at)
+            at += bytes.size
+        }
+    }
+    check(at == size)
+    return image
 }
 
 // Projection over a validated base. A physically present zero is distinct from
@@ -102,7 +135,7 @@ internal class Generation private constructor(
     val id: WorkingIdentity, private val base: ByteArray, private val paid: Boolean,
     private val baseRevision: Long, private val tail: String, private val log: List<Change>,
     private val decoded: SafetyCopy?, private val completed: Long = 0L,
-    val sealedParts: Long = 0L
+    val sealedParts: Long = 0L, private val editorPrior: String? = null
 ) {
     private constructor(id: WorkingIdentity, bytes: ByteArray, paid: Boolean, copy: SafetyCopy) :
         this(id,bytes,paid,copy.settings.revision,stamp(id,copy.settings.revision,hash(bytes)),emptyList(),copy)
@@ -134,7 +167,37 @@ internal class Generation private constructor(
         }
     }
 
+    // Infrequent non-bead commands create immutable logical checkpoints at the
+    // next revision. No new activation epoch and no change to the undo target.
+    fun edited(image: ByteArray, currentAccess: Boolean): Generation {
+        check(paid == currentAccess)
+        val copy = SafetyCodec.decode(image,paid)
+        check(copy.settings.revision == revision+1)
+        return Generation(id,image,paid,revision+1,editStamp(id,revision+1,key,hash(image)),
+            emptyList(),copy,editorPrior=key)
+    }
+
     fun append(db: SQLiteDatabase, expected: Generation, currentAccess: Boolean) {
+        if (editorPrior != null) {
+            check(paid == currentAccess && id == expected.id && revision == expected.revision+1 &&
+                editorPrior == expected.key && log.isEmpty())
+            db.execSQL("""CREATE TABLE IF NOT EXISTS editor_parts(
+                epoch INTEGER NOT NULL, revision INTEGER NOT NULL, prior TEXT NOT NULL,
+                stamp TEXT NOT NULL, n INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(epoch,revision,n))""")
+            db.execSQL("""CREATE TRIGGER IF NOT EXISTS live_editor BEFORE INSERT ON editor_parts
+                WHEN NOT EXISTS(SELECT 1 FROM head WHERE epoch=NEW.epoch AND stamp=NEW.prior)
+                BEGIN SELECT RAISE(ABORT,'stale editor'); END""")
+            for (op in listOf("UPDATE","DELETE")) {
+                db.execSQL("""CREATE TRIGGER IF NOT EXISTS protect_editor_$op BEFORE $op ON editor_parts
+                    BEGIN SELECT RAISE(ABORT,'protected'); END""")
+            }
+            for (offset in base.indices step 65536) {
+                val part = base.copyOfRange(offset,minOf(offset+65536,base.size))
+                db.execSQL("INSERT INTO editor_parts VALUES(?,?,?,?,?,?)",
+                    arrayOf<Any>(id.epoch,revision,editorPrior,key,offset/65536,part))
+            }
+            return
+        }
         val c = log.last()
         check(paid == currentAccess && expected.id == id && expected.key == c.prior &&
             expected.revision+1 == c.revision && revision == c.revision)
@@ -157,7 +220,7 @@ internal class Generation private constructor(
         private class Proof(val id: WorkingIdentity, val digest: String, val paid: Boolean,
                             val original: Long, val anchor: Long, val anchorKey: String, val tail: String,
                             val prefix: ByteArray)
-        private val proofs = mutableMapOf<Long,Proof>()
+        private val proofs = linkedMapOf<Pair<Long,Long>,Proof>()
         private var active: Pair<Proof,SafetyCopy>? = null
 
         // Recompute an exact typed fingerprint, never compare against a digest
@@ -190,39 +253,36 @@ internal class Generation private constructor(
             return digest.digest()
         }
 
-        private fun loadSeal(db: SQLiteDatabase, id: WorkingIdentity, revision: Long, prior: String): ByteArray {
-            val out = java.io.ByteArrayOutputStream()
+        private fun loadSeal(db: SQLiteDatabase, id: WorkingIdentity, revision: Long, prior: String): Pair<ByteArray,String> {
             var key: String? = null
-            db.rawQuery("""SELECT epoch,revision,prior,stamp,n,data FROM segment_parts
-                WHERE epoch=? AND revision=? ORDER BY n""", arrayOf(id.epoch.toString(),revision.toString())).use { c ->
-                while (c.moveToNext()) {
-                    check(c.number(0) == id.epoch && c.number(1) == revision && c.text(2) == prior)
-                    if (key == null) key = c.text(3)
-                    check(c.text(3) == key && c.number(4) == c.position.toLong())
-                    check(c.getType(5) == Cursor.FIELD_TYPE_BLOB)
-                    val bytes = c.getBlob(5)
-                    check(bytes.size in 1..65536 && out.size() <= BackupCodec.MAX_BYTES-bytes.size)
-                    check(c.isLast || bytes.size == 65536)
-                    out.write(bytes)
-                }
+            val image = db.readParts(id.epoch,revision) { c ->
+                check(c.number(3) == revision && c.text(4) == prior)
+                if (key == null) key = c.text(5)
+                check(c.text(5) == key)
             }
-            val image = out.toByteArray()
-            check(image.isNotEmpty() && key == sealStamp(id,revision,prior,image))
-            return image
+            val stamp = sealStamp(id,revision,prior,image)
+            check(key == stamp)
+            return image to stamp
         }
 
         fun read(db: SQLiteDatabase, id: WorkingIdentity, bytes: ByteArray, paid: Boolean,
-                 baseKey: String, current: Boolean): Generation {
+                 baseKey: String, current: Boolean, start: Long = 0L,
+                 previous: String? = null, until: Long = Long.MAX_VALUE): Generation {
             check(id.epoch in 1L..32L)
             val digest = hash(bytes)
-            val prior = proofs[id.epoch]?.takeIf { it.id == id && it.digest == digest && it.paid == paid }
+            val slot = id.epoch to start
+            val prior = proofs[slot]?.takeIf { it.id == id && it.digest == digest && it.paid == paid }
             var copy = if (prior == null) SafetyCodec.decode(bytes,paid) else null
             val original = copy?.settings?.revision ?: checkNotNull(prior).original
             if (prior != null && prior.anchor > original) {
+                check(prior.anchor < until)
                 check(prior.prefix.contentEquals(fingerprint(db,id.epoch,original,prior.anchor)))
             }
             var revision = original
-            var anchorKey = stamp(id,revision,digest)
+            var anchorKey = if (previous == null) stamp(id,revision,digest) else {
+                check(revision == start)
+                editStamp(id,revision,previous,digest)
+            }
             check(anchorKey == baseKey)
             var image = bytes
             var parts = 0L
@@ -244,8 +304,9 @@ internal class Generation private constructor(
                         check(c.count == 1 && c.moveToFirst())
                         c.text(0)
                     }
-                    image = loadSeal(db,id,last,link)
-                    anchorKey = sealStamp(id,last,link,image)
+                    val batch = loadSeal(db,id,last,link)
+                    image = batch.first
+                    anchorKey = batch.second
                     revision = last
                     parts += (image.size+65535)/65536
                     continue
@@ -253,8 +314,8 @@ internal class Generation private constructor(
                 val log = mutableListOf<Change>()
                 var count = 0
                 db.rawQuery("""SELECT uuid,revision,prior,habit,day,was,afterCount,changedAt,stamp,epoch
-                    FROM bead_changes WHERE epoch=? AND revision>? ORDER BY revision LIMIT $SEGMENT""",
-                    arrayOf(id.epoch.toString(),revision.toString())).use { c ->
+                    FROM bead_changes WHERE epoch=? AND revision>? AND revision<? ORDER BY revision LIMIT $SEGMENT""",
+                    arrayOf(id.epoch.toString(),revision.toString(),until.toString())).use { c ->
                     while (c.moveToNext()) {
                         count++
                         check(c.number(9) == id.epoch && c.text(0) == id.generation.toString())
@@ -270,7 +331,7 @@ internal class Generation private constructor(
                     }
                 }
                 if (count == SEGMENT) {
-                    val next = loadSeal(db,id,revision+SEGMENT,tail)
+                    val (next, verifiedStamp) = loadSeal(db,id,revision+SEGMENT,tail)
                     run {
                         val state = Projection(copy ?: SafetyCodec.decode(image,paid))
                         log.forEach(state::apply)
@@ -278,7 +339,7 @@ internal class Generation private constructor(
                         copy = SafetyCodec.decode(next,paid)
                     }
                     revision += SEGMENT
-                    anchorKey = sealStamp(id,revision,tail,next)
+                    anchorKey = verifiedStamp
                     image = next
                     parts += (image.size+65535)/65536
                     continue
@@ -289,7 +350,8 @@ internal class Generation private constructor(
                 val prefix = if (prior != null && revision == prior.anchor) prior.prefix
                     else fingerprint(db,id.epoch,original,revision)
                 val verified = Proof(id,digest,paid,original,revision,anchorKey,tail,prefix)
-                proofs[id.epoch] = verified
+                proofs[slot] = verified
+                if (proofs.size > 64) proofs.remove(proofs.keys.first())
                 if (current) active = verified to checkNotNull(copy)
                 return result
             }

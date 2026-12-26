@@ -8,7 +8,6 @@ import android.system.OsConstants
 import com.habitbeads.app.backup.BackupCodec
 import com.habitbeads.app.backup.SafetyCodec
 import com.habitbeads.app.loadPremiumUnlocked
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.UUID
 
@@ -156,6 +155,9 @@ internal class ActivationLedger(private val context: Context, private val lease:
         var total = 0
         var changes = 0L
         var sealedParts = 0L
+        var editorParts = 0L
+        val edits = db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='editor_parts'",null)
+            .use { it.moveToFirst() }
         db.rawQuery("SELECT epoch,uuid,prior,stamp FROM generations ORDER BY epoch", null).use { rows ->
             check(rows.count.toLong() == epoch)
             while (rows.moveToNext()) {
@@ -170,25 +172,46 @@ internal class ActivationLedger(private val context: Context, private val lease:
                         else -> error("Mismatched enrollment")
                     }
                 }
-                val out = ByteArrayOutputStream()
-                db.rawQuery("SELECT n,data FROM parts WHERE epoch=? ORDER BY n", arrayOf(id.epoch.toString())).use { parts ->
-                    while (parts.moveToNext()) {
-                        check(parts.getLong(0) == parts.position.toLong())
-                        val part = parts.getBlob(1)
-                        check(part.size in 1..65536 && out.size() <= BackupCodec.MAX_BYTES - part.size)
-                        out.write(part)
-                        total++
+                var image = db.readParts(id.epoch)
+                total += (image.size+65535)/65536
+                rollback = tip
+                var baseKey = rows.getString(3)
+                var previous: String? = null
+                var start = 0L
+                fun range(end: Long): Generation {
+                    val generation = verifier.read(db,id,image,paid,baseKey,
+                        id.epoch == epoch && end == Long.MAX_VALUE,start,previous,end)
+                    changes += generation.changeCount
+                    sealedParts += generation.sealedParts
+                    return generation
+                }
+                if (edits) db.rawQuery("""SELECT revision,prior,stamp FROM editor_parts
+                    WHERE epoch=? AND n=0 ORDER BY revision""",arrayOf(id.epoch.toString())).use { cuts ->
+                    while (cuts.moveToNext()) {
+                        val end = cuts.getLong(0)
+                        val old = range(end)
+                        check(end == old.revision+1 && cuts.getString(1) == old.key)
+                        previous = old.key
+                        start = end
+                        baseKey = cuts.getString(2)
+                        image = db.readParts(id.epoch,end,edit=true) { part ->
+                            check(part.getType(3) == android.database.Cursor.FIELD_TYPE_INTEGER &&
+                                part.getLong(3) == end && part.getType(4) == android.database.Cursor.FIELD_TYPE_STRING &&
+                                part.getString(4) == previous && part.getType(5) == android.database.Cursor.FIELD_TYPE_STRING &&
+                                part.getString(5) == baseKey)
+                        }
+                        editorParts += (image.size+65535)/65536
                     }
                 }
-                rollback = tip
-                tip = verifier.read(db,id,out.toByteArray(),paid,rows.getString(3),id.epoch == epoch)
-                changes += checkNotNull(tip).changeCount
-                sealedParts += checkNotNull(tip).sealedParts
+                tip = range(Long.MAX_VALUE)
             }
         }
         db.rawQuery("SELECT count(*) FROM parts", null).use { check(it.moveToFirst() && it.getLong(0) == total.toLong()) }
         db.rawQuery("SELECT count(*) FROM bead_changes", null).use { check(it.moveToFirst() && it.getLong(0) == changes) }
         db.rawQuery("SELECT count(*) FROM segment_parts", null).use { check(it.moveToFirst() && it.getLong(0) == sealedParts) }
+        if (edits) db.rawQuery("SELECT count(*) FROM editor_parts",null).use {
+            check(it.moveToFirst() && it.getLong(0) == editorParts)
+        }
         return Selection(checkNotNull(tip).also { check(it.key == stamp) }, rollback)
     }
 

@@ -77,7 +77,7 @@ for trial in range(1,3):
 
 install("probe")
 for phase in ("before","marker","directory","schema","first_part","transaction",
-              "committed","readback","first_open","full_initial","full_switch","full_edit",
+              "committed","readback","first_open","full_initial","full_switch","full_edit","full_metadata",
               "segment_before","segment_sealed","segment_tx","segment_done","segment_verified","full_segment"):
     sandbox = str(uuid.uuid4())
     cmd = command(sandbox,phase)
@@ -99,4 +99,4 @@ for phase in ("before","marker","directory","schema","first_part","transaction",
         print("FAILED",phase,exc)
         failures.append(phase)
 assert not failures, failures
-print("PASS 14 terminations 28 reopens 4 SQLite limits 8 capacity reopens and ordinary scale + segmentation tests")
+print("PASS 14 terminations 28 reopens 5 SQLite limits 10 capacity reopens and ordinary scale + segmentation tests")

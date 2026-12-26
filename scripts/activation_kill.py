@@ -20,7 +20,8 @@ if sys.argv[1:] != ["combined"]:
     for apk in ("debug/app-debug.apk","androidTest/debug/app-debug-androidTest.apk"):
         assert "Success" in call("install","probe/"+apk)
 
-for phase in ("stage","switch_tx","switch_done","edit_row","edit_tx","edit_done","edit_verified","undo_tx","undo_done"):
+for phase in ("stage","switch_tx","switch_done","edit_row","edit_tx","edit_done","edit_verified","undo_tx","undo_done",
+              "metadata_row","metadata_tx","metadata_done","metadata_verified"):
     sandbox = str(uuid.uuid4())
     command = ["shell","am","instrument","-w","-r","-e","class",test,
                "-e","activationSandbox",sandbox,"-e","phase",phase,"-e","mode"]
@@ -49,4 +50,4 @@ for phase in ("stage","switch_tx","switch_done","edit_row","edit_tx","edit_done"
         assert fresh not in seen
         seen.add(fresh)
         print("PASS",phase,"epoch",epoch,"restart PID",fresh)
-print("PASS 9 terminations and 18 independent reopens")
+print("PASS 13 terminations and 26 independent reopens")
