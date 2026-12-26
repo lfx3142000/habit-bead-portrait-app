@@ -18,6 +18,7 @@ import com.habitbeads.app.loadPremiumUnlocked
 import java.util.Calendar
 import java.util.GregorianCalendar
 import java.util.TimeZone
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -73,9 +74,20 @@ internal class CandidateRepository private constructor(
     private val entries = db.entries()
 
     companion object {
+        // A private scratch handle borrows the lock and cannot outlive this call.
+        suspend fun adjustedClone(context: Context, lease: WorkingLease, image: ByteArray,
+                                  paid: Boolean, id: Int, date: String, delta: Int): ByteArray? {
+            val clone = com.habitbeads.app.backup.reconstruct(context, image, paid)
+            try {
+                val scratch = CandidateRepository(clone, context, lease)
+                return if (scratch.adjust(id, date, delta)) scratch.safetyBytes() else null
+            } finally { clone.close() }
+        }
+
         suspend fun open(context: Context, name: String, legacy: SharedPreferences): CandidateRepository {
             val lease = WorkingLease.acquire(context, name)
             val db = try {
+                ActivationLedger.requireUnmanaged(context)
                 openCandidate(context, name, legacy)
             } catch (failure: Throwable) {
                 lease.release()
@@ -95,6 +107,26 @@ internal class CandidateRepository private constructor(
                 try { db.close() } finally { lease.release() }
                 throw failure
             }
+        }
+    }
+
+    // Explicit internal handoff only. Once authority creation starts, even an
+    // uncertain outcome requires a fresh open. Never release to a stale writer.
+    suspend fun adopt(expected: WorkingSession, image: ByteArray, paid: Boolean) = gate.withLock {
+        check(!closed && binding === expected && paid == loadPremiumUnlocked(context))
+        lease.checkHeld()
+        val copy = db.withTransaction { db.openHelper.readableDatabase.captureSafety() }
+        val actual = com.habitbeads.app.backup.SafetyCodec.encode(copy, paid)
+        check(actual.contentEquals(image))
+        com.habitbeads.app.backup.reconstruct(context, actual, paid).close()
+        val job = kotlinx.coroutines.currentCoroutineContext()
+        try {
+            ActivationLedger(context, lease).commit(null, Generation(binding.identity, actual, paid), paid) {
+                job.ensureActive()
+            }
+        } finally {
+            closed = true
+            try { db.close() } finally { lease.release() }
         }
     }
 

@@ -60,6 +60,17 @@ internal class TrackerOwner(
         }
     }
 
+    // Internal candidate handoff. Queue behind already accepted commands, retire
+    // this owner, then require an explicit open of the committed selection.
+    suspend fun adopt(expected: WorkingSession, image: ByteArray, paid: Boolean) {
+        val frozen = image.copyOf()
+        withContext(Dispatchers.Main.immediate) {
+            queue.withLock {
+                withContext(Dispatchers.IO) { repository.await().adopt(expected, frozen, paid) }
+            }
+        }
+    }
+
     // Join the same FIFO mutex on Main as submit.
     // Explicit internal checkpoint command only. No startup or UI caller.
     suspend fun sealCurrent(expected: com.habitbeads.app.backup.Checkpoint?, revision: Long) =

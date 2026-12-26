@@ -79,7 +79,7 @@ internal suspend fun verifyLocalImage(context: Context, name: String, bytes: Byt
             throw e
         }
     })
-    reconstruct(context, checked, paid)
+    reconstruct(context, checked, paid).close()
     currentCoroutineContext().ensureActive()
 }
 
@@ -113,7 +113,7 @@ internal suspend fun writeAndCheck(
 }
 
 // This function cannot accept an existing DB handle or file name.
-private suspend fun reconstruct(context: Context, bytes: ByteArray, paid: Boolean) {
+internal suspend fun reconstruct(context: Context, bytes: ByteArray, paid: Boolean): CandidateDatabase {
     val copy = SafetyCodec.decode(bytes, paid)
     val scratch = androidx.room.Room.inMemoryDatabaseBuilder(context, CandidateDatabase::class.java).build()
     try {
@@ -136,5 +136,9 @@ private suspend fun reconstruct(context: Context, bytes: ByteArray, paid: Boolea
         }
         val recaptured = scratch.withTransaction { scratch.openHelper.readableDatabase.captureSafety() }
         check(bytes.contentEquals(SafetyCodec.encode(recaptured, paid)))
-    } finally { scratch.close() }
+        return scratch
+    } catch (failure: Throwable) {
+        scratch.close()
+        throw failure
+    }
 }
