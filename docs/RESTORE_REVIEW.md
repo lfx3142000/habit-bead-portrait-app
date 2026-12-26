@@ -1,3 +1,5 @@
+See the [Downloads safety decision](DOWNLOADS_SAFETY_DECISION.md) for the API 29+ MediaStore assessment and remaining recovery gates.
+
 # Milestone 8 · local review UI only
 
 [Source 1a74a02](https://github.com/lfx3142000/habit-bead-portrait-app/commit/1a74a02bc21675ba9c5b4e24644d8378ed819e8e) on backup-review-m8. [Run 51897220488](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51897220488) passed assembly, JVM tests, lint, schema comparison, 38 API 33 connected cases and the launcher driver. [Test artifact 17892547034](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51897220488/artifacts/17892547034) contains results only. [Selected log](review-picker.log). The earlier driver assumed Back exited a nested folder in one step. The passing driver checks picker focus. The separate PendingTapTest regression was excluded.
