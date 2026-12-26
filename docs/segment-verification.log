@@ -1,0 +1,149 @@
+2026-12-26T10:18:09.0357557Z > Task :app:assembleDebug
+2026-12-26T10:18:13.8309452Z > Task :app:testDebugUnitTest
+2026-12-26T10:18:43.8361249Z > Task :app:lintDebug
+2026-12-26T10:18:43.8363420Z BUILD SUCCESSFUL in 1m 27s
+2026-12-26T10:19:15.8218793Z BUILD SUCCESSFUL in 31s
+2026-12-26T10:19:58.4447576Z > Task :app:assembleDebug
+2026-12-26T10:20:07.9402023Z BUILD SUCCESSFUL in 51s
+2026-12-26T10:22:36.9978653Z Starting 68 tests on emulator-5554 - 13
+2026-12-26T10:22:46.9967669Z emulator-5554 - 13 Tests 47/68 completed. (0 skipped) (0 failed)
+2026-12-26T10:22:56.9967754Z emulator-5554 - 13 Tests 49/68 completed. (0 skipped) (0 failed)
+2026-12-26T10:23:06.9968600Z emulator-5554 - 13 Tests 68/68 completed. (0 skipped) (0 failed)
+2026-12-26T10:23:07.2966121Z Finished 68 tests on emulator-5554 - 13
+2026-12-26T10:23:08.9975997Z BUILD SUCCESSFUL in 1m 6s
+2026-12-26T10:23:38.0335902Z OBSERVED scale pid=6011 begin rssKiB=135540 peakRssKiB=135540
+2026-12-26T10:23:38.0340301Z OBSERVED scale pid=6011 adopt ms=1815 rssKiB=183820 peakRssKiB=319472
+2026-12-26T10:23:38.0341474Z OBSERVED scale pid=6011 firstOpen ms=1021 rssKiB=163100 peakRssKiB=319472
+2026-12-26T10:23:38.0342310Z OBSERVED scale pid=6011 imageBytes=560226 chunks=9 rows=20000
+2026-12-26T10:23:38.0343104Z OBSERVED scale pid=6011 oneGenerationRead ms=19 rssKiB=169120 peakRssKiB=319472
+2026-12-26T10:23:38.0344294Z OBSERVED scale pid=6011 oneGenerationAdjust ms=64 rssKiB=181520 peakRssKiB=319472
+2026-12-26T10:23:38.0345167Z OBSERVED scale pid=6011 stage ms=4566 rssKiB=177792 peakRssKiB=319472
+2026-12-26T10:23:38.0345959Z OBSERVED scale pid=6011 commit ms=436 rssKiB=236588 peakRssKiB=319472
+2026-12-26T10:23:38.0346678Z OBSERVED scale pid=6011 undo ms=2992 rssKiB=230916 peakRssKiB=469988
+2026-12-26T10:23:38.0347671Z OBSERVED scale pid=6011 redo ms=2128 rssKiB=146160 peakRssKiB=469988
+2026-12-26T10:23:38.0348415Z OBSERVED scale pid=6011 fourGenerationRead ms=35 rssKiB=121972 peakRssKiB=469988
+2026-12-26T10:23:38.0349322Z OBSERVED scale pid=6011 burstMs=690 completionMs=67,167,252,427,613,690 rssKiB=72332 peakRssKiB=469988
+2026-12-26T10:23:38.0351173Z OBSERVED scale pid=6011 fourGenerationDecrement ms=148 rssKiB=234952 peakRssKiB=469988
+2026-12-26T10:23:38.0352213Z OBSERVED scale pid=6011 retained=4 ledgerBytes=2310144 rssKiB=236536 peakRssKiB=469988
+2026-12-26T10:23:51.3900615Z OBSERVED scale pid=6902 fourGenerationReopen ms=4827 rssKiB=210424 peakRssKiB=353484
+2026-12-26T10:23:51.3902133Z OBSERVED scale pid=6902 reopened=4 accessBlockedThenRestored=exact rssKiB=424424 peakRssKiB=431132
+2026-12-26T10:23:51.3902970Z PASS scale ordinary build and fresh process
+2026-12-26T10:24:26.8232195Z OBSERVED segments pid=7147 adopt ms=1095 rssKiB=204708 peakRssKiB=287716
+2026-12-26T10:24:26.8235653Z OBSERVED segments pid=7147 nearOpen ms=1372 rssKiB=199756 peakRssKiB=287716
+2026-12-26T10:24:26.8236866Z OBSERVED segments pid=7147 tap4095 ms=536 rssKiB=169848 peakRssKiB=287716
+2026-12-26T10:24:26.8237970Z OBSERVED segments pid=7147 seal4096 ms=1381 rssKiB=181840 peakRssKiB=287716
+2026-12-26T10:24:26.8239193Z OBSERVED segments pid=7147 sustainedMs=12624 completionMs=593,1431,1852,2321,2748,3172,3620,4173,5002,5425,5841,6254,6684,7161,7915,8542,9555,10262,10653,11078,11462,11849,12233,12624 rssKiB=86252 peakRssKiB=287716
+2026-12-26T10:24:26.8240513Z OBSERVED segments pid=7147 nearSecondOpen ms=1667 rssKiB=137320 peakRssKiB=287716
+2026-12-26T10:24:26.8241344Z OBSERVED segments pid=7147 tap8191 ms=764 rssKiB=101952 peakRssKiB=287716
+2026-12-26T10:24:26.8242104Z OBSERVED segments pid=7147 seal8192 ms=1096 rssKiB=129188 peakRssKiB=287716
+2026-12-26T10:24:26.8242848Z OBSERVED segments pid=7147 tap8193 ms=803 rssKiB=96796 peakRssKiB=287716
+2026-12-26T10:24:26.8243697Z OBSERVED segments pid=7147 changes=8193 ledgerBytes=4833280 rssKiB=129132 peakRssKiB=287716
+2026-12-26T10:24:46.0280575Z OBSERVED segments pid=7555 restart8193 ms=2338 rssKiB=274600 peakRssKiB=533784
+2026-12-26T10:24:46.0281533Z OBSERVED segments pid=7555 changes=8193 seals=2 exact rssKiB=201900 peakRssKiB=533784
+2026-12-26T10:24:46.0283495Z OBSERVED segments pid=7555 damageRejected=6 undoRedoEpoch=4 retainedRevision=8194
+2026-12-26T10:24:46.0285138Z PASS segments ordinary build and fresh process
+2026-12-26T10:24:48.9547976Z DEAD before 7708
+2026-12-26T10:24:49.9789386Z OBSERVED before pid=7778 state=legacy original+seals+prefs+identity=exact
+2026-12-26T10:24:50.8008765Z OBSERVED before pid=7818 state=legacy original+seals+prefs+identity=exact
+2026-12-26T10:24:50.8009502Z PASS before two independent reopens
+2026-12-26T10:24:52.6873874Z DEAD marker 7858
+2026-12-26T10:24:53.4945527Z OBSERVED marker pid=7951 state=blocked original+seals+prefs+identity=exact
+2026-12-26T10:24:54.2484505Z OBSERVED marker pid=7991 state=blocked original+seals+prefs+identity=exact
+2026-12-26T10:24:54.2485389Z PASS marker two independent reopens
+2026-12-26T10:24:56.0638129Z DEAD directory 8029
+2026-12-26T10:24:56.8181783Z OBSERVED directory pid=8089 state=blocked original+seals+prefs+identity=exact
+2026-12-26T10:24:57.6000081Z OBSERVED directory pid=8127 state=blocked original+seals+prefs+identity=exact
+2026-12-26T10:24:57.6000995Z PASS directory two independent reopens
+2026-12-26T10:24:59.4378421Z DEAD schema 8165
+2026-12-26T10:25:00.1846678Z OBSERVED schema pid=8225 state=blocked original+seals+prefs+identity=exact
+2026-12-26T10:25:00.9810705Z OBSERVED schema pid=8263 state=blocked original+seals+prefs+identity=exact
+2026-12-26T10:25:00.9811506Z PASS schema two independent reopens
+2026-12-26T10:25:02.8018448Z DEAD first_part 8302
+2026-12-26T10:25:03.6075938Z OBSERVED first_part pid=8364 state=blocked original+seals+prefs+identity=exact
+2026-12-26T10:25:04.3610103Z OBSERVED first_part pid=8402 state=blocked original+seals+prefs+identity=exact
+2026-12-26T10:25:04.3610715Z PASS first_part two independent reopens
+2026-12-26T10:25:06.1614768Z DEAD transaction 8440
+2026-12-26T10:25:06.9207941Z OBSERVED transaction pid=8499 state=blocked original+seals+prefs+identity=exact
+2026-12-26T10:25:07.6644786Z OBSERVED transaction pid=8537 state=blocked original+seals+prefs+identity=exact
+2026-12-26T10:25:07.6645447Z PASS transaction two independent reopens
+2026-12-26T10:25:09.4782813Z DEAD committed 8575
+2026-12-26T10:25:10.4516552Z OBSERVED committed pid=8636 state=managed original+seals+prefs+identity=exact
+2026-12-26T10:25:11.3776736Z OBSERVED committed pid=8686 state=managed original+seals+prefs+identity=exact
+2026-12-26T10:25:11.3777724Z PASS committed two independent reopens
+2026-12-26T10:25:13.1796603Z DEAD readback 8727
+2026-12-26T10:25:15.0837294Z OBSERVED readback pid=8788 state=managed original+seals+prefs+identity=exact
+2026-12-26T10:25:16.0265881Z OBSERVED readback pid=8829 state=managed original+seals+prefs+identity=exact
+2026-12-26T10:25:16.0266661Z PASS readback two independent reopens
+2026-12-26T10:25:17.8316595Z DEAD first_open 8869
+2026-12-26T10:25:18.7643114Z OBSERVED first_open pid=8929 state=managed original+seals+prefs+identity=exact
+2026-12-26T10:25:19.7031230Z OBSERVED first_open pid=8969 state=managed original+seals+prefs+identity=exact
+2026-12-26T10:25:19.7031703Z PASS first_open two independent reopens
+2026-12-26T10:25:21.2257683Z OBSERVED full_initial pid=9009 state=blocked original+seals+prefs+identity=exact
+2026-12-26T10:25:21.2258456Z OBSERVED full_initial pid=9009 failure=SQLITE_FULL maxBytes=53248 pageBytes=4096
+2026-12-26T10:25:21.9742801Z OBSERVED full_initial pid=9050 state=blocked original+seals+prefs+identity=exact
+2026-12-26T10:25:22.7113876Z OBSERVED full_initial pid=9088 state=blocked original+seals+prefs+identity=exact
+2026-12-26T10:25:22.7114614Z PASS full_initial two independent reopens
+2026-12-26T10:25:24.7582234Z OBSERVED full_switch pid=9127 state=managed epoch=2 unchanged
+2026-12-26T10:25:24.7583562Z OBSERVED full_switch pid=9127 failure=SQLITE_FULL maxBytes=135168 pageBytes=4096
+2026-12-26T10:25:25.7291578Z OBSERVED full_switch pid=9167 state=managed epoch=2 unchanged
+2026-12-26T10:25:26.6682433Z OBSERVED full_switch pid=9209 state=managed epoch=2 unchanged
+2026-12-26T10:25:26.6682949Z PASS full_switch two independent reopens
+2026-12-26T10:25:28.5868885Z OBSERVED full_edit pid=9250 state=managed epoch=2 unchanged
+2026-12-26T10:25:28.5869382Z OBSERVED full_edit pid=9250 failure=SQLITE_FULL maxBytes=135168 pageBytes=4096
+2026-12-26T10:25:29.5722805Z OBSERVED full_edit pid=9290 state=managed epoch=2 unchanged
+2026-12-26T10:25:30.5146472Z OBSERVED full_edit pid=9330 state=managed epoch=2 unchanged
+2026-12-26T10:25:30.5147163Z PASS full_edit two independent reopens
+2026-12-26T10:25:34.4356105Z DEAD segment_before 9370
+2026-12-26T10:25:35.7813616Z OBSERVED segment_before pid=9439 changes=4095 seals=0 exact rssKiB=305968 peakRssKiB=306016
+2026-12-26T10:25:37.1274235Z OBSERVED segment_before pid=9480 changes=4095 seals=0 exact rssKiB=305956 peakRssKiB=305956
+2026-12-26T10:25:37.1274914Z PASS segment_before two independent reopens
+2026-12-26T10:25:41.0602636Z DEAD segment_sealed 9521
+2026-12-26T10:25:42.4203555Z OBSERVED segment_sealed pid=9592 changes=4095 seals=0 exact rssKiB=305920 peakRssKiB=305968
+2026-12-26T10:25:43.7592567Z OBSERVED segment_sealed pid=9632 changes=4095 seals=0 exact rssKiB=306020 peakRssKiB=306068
+2026-12-26T10:25:43.7593195Z PASS segment_sealed two independent reopens
+2026-12-26T10:25:47.7042659Z DEAD segment_tx 9672
+2026-12-26T10:25:49.0931295Z OBSERVED segment_tx pid=9742 changes=4095 seals=0 exact rssKiB=305996 peakRssKiB=306044
+2026-12-26T10:25:50.5454285Z OBSERVED segment_tx pid=9782 changes=4095 seals=0 exact rssKiB=306100 peakRssKiB=306148
+2026-12-26T10:25:50.5454955Z PASS segment_tx two independent reopens
+2026-12-26T10:25:54.4751500Z DEAD segment_done 9836
+2026-12-26T10:25:55.8237477Z OBSERVED segment_done pid=9906 changes=4096 seals=1 exact rssKiB=308540 peakRssKiB=308540
+2026-12-26T10:25:57.1891056Z OBSERVED segment_done pid=9946 changes=4096 seals=1 exact rssKiB=308556 peakRssKiB=308556
+2026-12-26T10:25:57.1891651Z PASS segment_done two independent reopens
+2026-12-26T10:26:01.1237314Z DEAD segment_verified 9986
+2026-12-26T10:26:02.4680407Z OBSERVED segment_verified pid=10056 changes=4096 seals=1 exact rssKiB=308560 peakRssKiB=308560
+2026-12-26T10:26:03.8869944Z OBSERVED segment_verified pid=10096 changes=4096 seals=1 exact rssKiB=308580 peakRssKiB=308580
+2026-12-26T10:26:03.8870686Z PASS segment_verified two independent reopens
+2026-12-26T10:26:07.8964355Z OBSERVED full_segment pid=10138 failure=SQLITE_FULL maxBytes=1482752 pageBytes=4096
+2026-12-26T10:26:07.8965172Z OBSERVED full_segment pid=10138 changes=4095 seals=0 exact rssKiB=187976 peakRssKiB=440036
+2026-12-26T10:26:09.2367664Z OBSERVED full_segment pid=10178 changes=4095 seals=0 exact rssKiB=305988 peakRssKiB=306036
+2026-12-26T10:26:10.6588845Z OBSERVED full_segment pid=10220 changes=4095 seals=0 exact rssKiB=306072 peakRssKiB=306120
+2026-12-26T10:26:10.6589561Z PASS full_segment two independent reopens
+2026-12-26T10:26:10.6590235Z PASS 14 terminations 28 reopens 4 SQLite limits 8 capacity reopens and ordinary scale + segmentation tests
+2026-12-26T10:26:11.6332663Z DEAD stage 10263
+2026-12-26T10:26:12.2341819Z PASS stage epoch 1 restart PID 10319
+2026-12-26T10:26:12.8335310Z PASS stage epoch 1 restart PID 10359
+2026-12-26T10:26:13.7746864Z DEAD switch_tx 10399
+2026-12-26T10:26:14.3707450Z PASS switch_tx epoch 1 restart PID 10454
+2026-12-26T10:26:14.9544308Z PASS switch_tx epoch 1 restart PID 10494
+2026-12-26T10:26:15.9090301Z DEAD switch_done 10534
+2026-12-26T10:26:16.5093392Z PASS switch_done epoch 2 restart PID 10591
+2026-12-26T10:26:17.1123873Z PASS switch_done epoch 2 restart PID 10632
+2026-12-26T10:26:18.0500513Z DEAD edit_row 10672
+2026-12-26T10:26:18.6645988Z PASS edit_row epoch 2 restart PID 10727
+2026-12-26T10:26:19.2716876Z PASS edit_row epoch 2 restart PID 10767
+2026-12-26T10:26:20.2216273Z DEAD edit_tx 10807
+2026-12-26T10:26:20.8240596Z PASS edit_tx epoch 2 restart PID 10862
+2026-12-26T10:26:21.4420208Z PASS edit_tx epoch 2 restart PID 10902
+2026-12-26T10:26:22.3737739Z DEAD edit_done 10943
+2026-12-26T10:26:22.9739731Z PASS edit_done epoch 2 restart PID 10999
+2026-12-26T10:26:23.5817206Z PASS edit_done epoch 2 restart PID 11040
+2026-12-26T10:26:24.5290919Z DEAD edit_verified 11081
+2026-12-26T10:26:25.1272477Z PASS edit_verified epoch 2 restart PID 11137
+2026-12-26T10:26:25.7329931Z PASS edit_verified epoch 2 restart PID 11178
+2026-12-26T10:26:26.6671289Z DEAD undo_tx 11220
+2026-12-26T10:26:27.2723668Z PASS undo_tx epoch 2 restart PID 11276
+2026-12-26T10:26:27.8763928Z PASS undo_tx epoch 2 restart PID 11316
+2026-12-26T10:26:28.8056716Z DEAD undo_done 11356
+2026-12-26T10:26:29.4089972Z PASS undo_done epoch 3 restart PID 11412
+2026-12-26T10:26:30.0215661Z PASS undo_done epoch 3 restart PID 11452
+2026-12-26T10:26:30.0216199Z PASS 9 terminations and 18 independent reopens

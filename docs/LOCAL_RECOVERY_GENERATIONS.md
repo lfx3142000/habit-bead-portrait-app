@@ -1,3 +1,11 @@
+# Continued logging past 4,096 changes · milestone 8 candidate
+
+[Checkpoint design, timing and evidence](SEGMENT_VERIFICATION.md) · [CI 51933458496](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51933458496) · [Selected log](segment-verification.log)
+
+The private authority now seals each 4,096-change segment in the same transaction as its final bead. An isolated tracker reopened at 8,193 changes with two verified checkpoints. All earlier rows remain. Long-log latency and cold process memory are still blockers. The launcher remains disconnected. Experimental authority version 3 is separate from the unchanged app Room schema.
+
+---
+
 # Incremental bead writes · milestone 8 candidate
 
 [Implementation, verification and performance](INCREMENTAL_BEADS.md) · [CI 51931577119](https://github.com/lfx3142000/habit-bead-portrait-app/actions/runs/51931577119) · [Selected log](incremental-beads.log)
